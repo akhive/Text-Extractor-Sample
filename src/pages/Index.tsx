@@ -1,23 +1,23 @@
 import { useState } from "react";
-import { Loader2, Sparkles, ScanText } from "lucide-react";
+import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus } from "lucide-react";
 import { ImageUploader } from "@/components/ImageUploader";
-import { ExtractedText } from "@/components/ExtractedText";
+import { InvoiceTable } from "@/components/InvoiceTable";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { InvoiceData } from "@/types/invoice";
+import { exportToExcel } from "@/utils/exportToExcel";
 
 const Index = () => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [extractedText, setExtractedText] = useState<string | null>(null);
+  const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
 
   const handleImageSelect = (imageBase64: string) => {
     setSelectedImage(imageBase64);
-    setExtractedText(null);
   };
 
   const handleClear = () => {
     setSelectedImage(null);
-    setExtractedText(null);
   };
 
   const handleExtract = async () => {
@@ -38,14 +38,34 @@ const Index = () => {
         return;
       }
 
-      setExtractedText(data.text);
-      toast.success("Text extracted successfully!");
+      const newInvoice: InvoiceData = {
+        id: crypto.randomUUID(),
+        ...data.invoiceData,
+      };
+
+      setInvoices((prev) => [...prev, newInvoice]);
+      setSelectedImage(null);
+      toast.success("Invoice data extracted successfully!");
     } catch (error) {
       console.error("Extraction error:", error);
-      toast.error("Failed to extract text. Please try again.");
+      toast.error("Failed to extract invoice data. Please try again.");
     } finally {
       setIsExtracting(false);
     }
+  };
+
+  const handleDeleteInvoice = (id: string) => {
+    setInvoices((prev) => prev.filter((inv) => inv.id !== id));
+    toast.success("Invoice removed");
+  };
+
+  const handleExport = () => {
+    if (invoices.length === 0) {
+      toast.error("No invoices to export");
+      return;
+    }
+    exportToExcel(invoices);
+    toast.success("Excel file downloaded!");
   };
 
   return (
@@ -56,52 +76,125 @@ const Index = () => {
         <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-accent/5 rounded-full blur-3xl animate-pulse-glow" style={{ animationDelay: "1s" }} />
       </div>
 
-      <div className="relative z-10 container max-w-2xl mx-auto px-4 py-12 md:py-20">
+      <div className="relative z-10 container max-w-6xl mx-auto px-4 py-12 md:py-16">
         {/* Header */}
         <div className="text-center mb-10 space-y-4">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
             <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">AI-Powered OCR</span>
+            <span className="text-sm font-medium text-primary">AI-Powered Invoice OCR</span>
           </div>
           
           <h1 className="text-4xl md:text-5xl font-bold text-gradient">
-            Image to Text
+            Tax Invoice Extractor
           </h1>
           <p className="text-muted-foreground text-lg max-w-md mx-auto">
-            Extract text from any image instantly using advanced AI vision
+            Upload invoices and extract key data automatically. Export to Excel when ready.
           </p>
         </div>
 
         {/* Main content */}
-        <div className="space-y-6">
-          <ImageUploader
-            onImageSelect={handleImageSelect}
-            selectedImage={selectedImage}
-            onClear={handleClear}
-          />
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Left: Upload section */}
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Plus className="w-5 h-5 text-primary" />
+                Add Invoice
+              </h2>
+            </div>
 
-          {selectedImage && (
-            <button
-              onClick={handleExtract}
-              disabled={isExtracting}
-              className="w-full py-4 px-6 rounded-xl font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-3 glow-effect"
-            >
-              {isExtracting ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Extracting text...
-                </>
-              ) : (
-                <>
-                  <ScanText className="w-5 h-5" />
-                  Extract Text
-                </>
-              )}
-            </button>
-          )}
+            <ImageUploader
+              onImageSelect={handleImageSelect}
+              selectedImage={selectedImage}
+              onClear={handleClear}
+            />
 
-          {extractedText && <ExtractedText text={extractedText} />}
+            {selectedImage && (
+              <button
+                onClick={handleExtract}
+                disabled={isExtracting}
+                className="w-full py-4 px-6 rounded-xl font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-3 glow-effect"
+              >
+                {isExtracting ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Extracting invoice data...
+                  </>
+                ) : (
+                  <>
+                    <ScanText className="w-5 h-5" />
+                    Extract Invoice Data
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* Right: Info cards */}
+          <div className="space-y-4">
+            <div className="glass-card rounded-xl p-6">
+              <h3 className="font-semibold text-foreground mb-3">Extracted Fields</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-primary rounded-full"></span>
+                  Invoice Date
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-primary rounded-full"></span>
+                  TRN Number (Tax Registration)
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-primary rounded-full"></span>
+                  Invoice Number
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-primary rounded-full"></span>
+                  Description of Items/Services
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-primary rounded-full"></span>
+                  Amount Before VAT
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-primary rounded-full"></span>
+                  VAT Amount
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-primary rounded-full"></span>
+                  Total Amount
+                </li>
+              </ul>
+            </div>
+
+            <div className="glass-card rounded-xl p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-semibold text-foreground">Invoices Added</h3>
+                <span className="text-2xl font-bold text-primary">{invoices.length}</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Keep adding invoices, then export all at once to Excel.
+              </p>
+            </div>
+          </div>
         </div>
+
+        {/* Invoices Table */}
+        {invoices.length > 0 && (
+          <div className="mt-10 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-foreground">Extracted Invoices</h2>
+              <button
+                onClick={handleExport}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-secondary border border-border text-secondary-foreground hover:bg-secondary/80 transition-all duration-200"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                Export to Excel
+              </button>
+            </div>
+
+            <InvoiceTable invoices={invoices} onDelete={handleDeleteInvoice} />
+          </div>
+        )}
 
         {/* Footer */}
         <p className="text-center text-sm text-muted-foreground mt-12">

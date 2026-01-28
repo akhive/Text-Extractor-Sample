@@ -36,14 +36,35 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: "You are an OCR specialist. Extract ALL text visible in the image exactly as it appears. Preserve the original formatting, line breaks, and structure as much as possible. Do not add any commentary or explanation - only output the extracted text. If no text is found, respond with 'No text detected in the image.'"
+            content: `You are an expert at extracting invoice data. Extract the following fields from tax invoices:
+- Date (the invoice date)
+- TRN Number (Tax Registration Number of the seller)
+- Invoice Number
+- Description (brief description of items/services)
+- Amount Before VAT (subtotal before tax)
+- VAT Amount
+- Total Amount
+
+Return ONLY a valid JSON object with these exact keys:
+{
+  "date": "string or null",
+  "trnNumber": "string or null", 
+  "invoiceNumber": "string or null",
+  "description": "string or null",
+  "amountBeforeVat": "number or null",
+  "vatAmount": "number or null",
+  "totalAmount": "number or null"
+}
+
+If a field cannot be found, use null. For amounts, extract numeric values only (no currency symbols).
+Do not include any markdown formatting or explanation, just the JSON object.`
           },
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: "Extract all text from this image:"
+                text: "Extract the invoice data from this image:"
               },
               {
                 type: "image_url",
@@ -79,10 +100,29 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    const extractedText = data.choices?.[0]?.message?.content || "No text could be extracted.";
+    const content = data.choices?.[0]?.message?.content || "{}";
+    
+    // Parse the JSON response
+    let invoiceData;
+    try {
+      // Clean up the response in case it has markdown code blocks
+      const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      invoiceData = JSON.parse(cleanContent);
+    } catch {
+      console.error("Failed to parse invoice data:", content);
+      invoiceData = {
+        date: null,
+        trnNumber: null,
+        invoiceNumber: null,
+        description: null,
+        amountBeforeVat: null,
+        vatAmount: null,
+        totalAmount: null
+      };
+    }
 
     return new Response(
-      JSON.stringify({ text: extractedText }),
+      JSON.stringify({ invoiceData }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
