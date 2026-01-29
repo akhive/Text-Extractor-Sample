@@ -1,5 +1,6 @@
 export interface InvoiceData {
   id: string;
+  companyName: string | null;
   date: string | null;
   trnNumber: string | null;
   invoiceNumber: string | null;

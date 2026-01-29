@@ -26,6 +26,7 @@ export const InvoiceTable = ({ invoices, onDelete }: InvoiceTableProps) => {
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-muted-foreground font-semibold">Company</TableHead>
               <TableHead className="text-muted-foreground font-semibold">Date</TableHead>
               <TableHead className="text-muted-foreground font-semibold">TRN Number</TableHead>
               <TableHead className="text-muted-foreground font-semibold">Invoice No.</TableHead>
@@ -39,10 +40,13 @@ export const InvoiceTable = ({ invoices, onDelete }: InvoiceTableProps) => {
           <TableBody>
             {invoices.map((invoice) => (
               <TableRow key={invoice.id} className="border-border hover:bg-muted/30">
+                <TableCell className="text-sm max-w-32 truncate" title={invoice.companyName || ""}>
+                  {invoice.companyName || "-"}
+                </TableCell>
                 <TableCell className="mono-text text-sm">{invoice.date || "-"}</TableCell>
                 <TableCell className="mono-text text-sm">{invoice.trnNumber || "-"}</TableCell>
                 <TableCell className="mono-text text-sm">{invoice.invoiceNumber || "-"}</TableCell>
-                <TableCell className="text-sm max-w-48 truncate" title={invoice.description || ""}>
+                <TableCell className="text-sm max-w-40 truncate" title={invoice.description || ""}>
                   {invoice.description || "-"}
                 </TableCell>
                 <TableCell className="mono-text text-sm text-right">{formatAmount(invoice.amountBeforeVat)}</TableCell>
