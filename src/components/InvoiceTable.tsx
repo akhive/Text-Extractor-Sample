@@ -1,4 +1,5 @@
-import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Trash2, Check, X } from "lucide-react";
 import { InvoiceData } from "@/types/invoice";
 import {
   Table,
@@ -8,16 +9,108 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
 
 interface InvoiceTableProps {
   invoices: InvoiceData[];
   onDelete: (id: string) => void;
+  onUpdate: (id: string, updates: Partial<InvoiceData>) => void;
 }
 
-export const InvoiceTable = ({ invoices, onDelete }: InvoiceTableProps) => {
+type EditableField = keyof Omit<InvoiceData, "id">;
+
+interface EditingState {
+  id: string;
+  field: EditableField;
+  value: string;
+}
+
+export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps) => {
+  const [editing, setEditing] = useState<EditingState | null>(null);
+
   const formatAmount = (amount: number | null) => {
     if (amount === null) return "-";
     return amount.toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  const startEditing = (id: string, field: EditableField, currentValue: string | number | null) => {
+    setEditing({
+      id,
+      field,
+      value: currentValue?.toString() || "",
+    });
+  };
+
+  const saveEdit = () => {
+    if (!editing) return;
+
+    const { id, field, value } = editing;
+    let parsedValue: string | number | null = value.trim() || null;
+
+    // Parse numeric fields
+    if (["amountBeforeVat", "vatAmount", "totalAmount"].includes(field)) {
+      parsedValue = value ? parseFloat(value) || null : null;
+    }
+
+    onUpdate(id, { [field]: parsedValue });
+    setEditing(null);
+  };
+
+  const cancelEdit = () => {
+    setEditing(null);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      saveEdit();
+    } else if (e.key === "Escape") {
+      cancelEdit();
+    }
+  };
+
+  const renderEditableCell = (
+    invoice: InvoiceData,
+    field: EditableField,
+    displayValue: string,
+    className: string = ""
+  ) => {
+    const isEditing = editing?.id === invoice.id && editing?.field === field;
+
+    if (isEditing) {
+      return (
+        <div className="flex items-center gap-1">
+          <Input
+            value={editing.value}
+            onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+            onKeyDown={handleKeyDown}
+            className="h-7 text-sm px-2 py-1"
+            autoFocus
+          />
+          <button
+            onClick={saveEdit}
+            className="p-1 rounded hover:bg-primary/20 text-primary"
+          >
+            <Check className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={cancelEdit}
+            className="p-1 rounded hover:bg-destructive/20 text-destructive"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <span
+        onClick={() => startEditing(invoice.id, field, invoice[field])}
+        className={`cursor-pointer hover:bg-muted/50 px-1 py-0.5 rounded transition-colors ${className}`}
+        title="Click to edit"
+      >
+        {displayValue}
+      </span>
+    );
   };
 
   return (
@@ -40,19 +133,29 @@ export const InvoiceTable = ({ invoices, onDelete }: InvoiceTableProps) => {
           <TableBody>
             {invoices.map((invoice) => (
               <TableRow key={invoice.id} className="border-border hover:bg-muted/30">
-                <TableCell className="text-sm max-w-32 truncate" title={invoice.companyName || ""}>
-                  {invoice.companyName || "-"}
+                <TableCell className="text-sm max-w-32">
+                  {renderEditableCell(invoice, "companyName", invoice.companyName || "-")}
                 </TableCell>
-                <TableCell className="mono-text text-sm">{invoice.date || "-"}</TableCell>
-                <TableCell className="mono-text text-sm">{invoice.trnNumber || "-"}</TableCell>
-                <TableCell className="mono-text text-sm">{invoice.invoiceNumber || "-"}</TableCell>
-                <TableCell className="text-sm max-w-40 truncate" title={invoice.description || ""}>
-                  {invoice.description || "-"}
+                <TableCell className="mono-text text-sm">
+                  {renderEditableCell(invoice, "date", invoice.date || "-")}
                 </TableCell>
-                <TableCell className="mono-text text-sm text-right">{formatAmount(invoice.amountBeforeVat)}</TableCell>
-                <TableCell className="mono-text text-sm text-right">{formatAmount(invoice.vatAmount)}</TableCell>
+                <TableCell className="mono-text text-sm">
+                  {renderEditableCell(invoice, "trnNumber", invoice.trnNumber || "-")}
+                </TableCell>
+                <TableCell className="mono-text text-sm">
+                  {renderEditableCell(invoice, "invoiceNumber", invoice.invoiceNumber || "-")}
+                </TableCell>
+                <TableCell className="text-sm max-w-40">
+                  {renderEditableCell(invoice, "description", invoice.description || "-")}
+                </TableCell>
+                <TableCell className="mono-text text-sm text-right">
+                  {renderEditableCell(invoice, "amountBeforeVat", formatAmount(invoice.amountBeforeVat))}
+                </TableCell>
+                <TableCell className="mono-text text-sm text-right">
+                  {renderEditableCell(invoice, "vatAmount", formatAmount(invoice.vatAmount))}
+                </TableCell>
                 <TableCell className="mono-text text-sm text-right font-medium text-primary">
-                  {formatAmount(invoice.totalAmount)}
+                  {renderEditableCell(invoice, "totalAmount", formatAmount(invoice.totalAmount))}
                 </TableCell>
                 <TableCell>
                   <button

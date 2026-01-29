@@ -80,6 +80,12 @@ const Index = () => {
     toast.success("Invoice removed");
   };
 
+  const handleUpdateInvoice = (id: string, updates: Partial<InvoiceData>) => {
+    setInvoices((prev) =>
+      prev.map((inv) => (inv.id === id ? { ...inv, ...updates } : inv))
+    );
+  };
+
   const handleExport = () => {
     if (invoices.length === 0) {
       toast.error("No invoices to export");
@@ -214,7 +220,7 @@ const Index = () => {
               </button>
             </div>
 
-            <InvoiceTable invoices={invoices} onDelete={handleDeleteInvoice} />
+            <InvoiceTable invoices={invoices} onDelete={handleDeleteInvoice} onUpdate={handleUpdateInvoice} />
           </div>
         )}
 
