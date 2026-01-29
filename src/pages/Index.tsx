@@ -8,50 +8,71 @@ import { InvoiceData } from "@/types/invoice";
 import { exportToExcel } from "@/utils/exportToExcel";
 
 const Index = () => {
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [extractionProgress, setExtractionProgress] = useState({ current: 0, total: 0 });
 
-  const handleImageSelect = (imageBase64: string) => {
-    setSelectedImage(imageBase64);
+  const handleImagesSelect = (newImages: string[]) => {
+    setSelectedImages((prev) => [...prev, ...newImages]);
   };
 
   const handleClear = () => {
-    setSelectedImage(null);
+    setSelectedImages([]);
   };
 
-  const handleExtract = async () => {
-    if (!selectedImage) return;
+  const handleRemoveImage = (index: number) => {
+    setSelectedImages((prev) => prev.filter((_, i) => i !== index));
+  };
 
-    setIsExtracting(true);
+  const extractSingleInvoice = async (imageBase64: string): Promise<InvoiceData | null> => {
     try {
       const { data, error } = await supabase.functions.invoke("extract-text", {
-        body: { imageBase64: selectedImage },
+        body: { imageBase64 },
       });
 
-      if (error) {
-        throw error;
-      }
-
+      if (error) throw error;
       if (data.error) {
         toast.error(data.error);
-        return;
+        return null;
       }
 
-      const newInvoice: InvoiceData = {
+      return {
         id: crypto.randomUUID(),
         ...data.invoiceData,
       };
-
-      setInvoices((prev) => [...prev, newInvoice]);
-      setSelectedImage(null);
-      toast.success("Invoice data extracted successfully!");
     } catch (error) {
       console.error("Extraction error:", error);
-      toast.error("Failed to extract invoice data. Please try again.");
-    } finally {
-      setIsExtracting(false);
+      return null;
     }
+  };
+
+  const handleExtract = async () => {
+    if (selectedImages.length === 0) return;
+
+    setIsExtracting(true);
+    setExtractionProgress({ current: 0, total: selectedImages.length });
+    
+    const extractedInvoices: InvoiceData[] = [];
+    
+    for (let i = 0; i < selectedImages.length; i++) {
+      setExtractionProgress({ current: i + 1, total: selectedImages.length });
+      const invoice = await extractSingleInvoice(selectedImages[i]);
+      if (invoice) {
+        extractedInvoices.push(invoice);
+      }
+    }
+
+    if (extractedInvoices.length > 0) {
+      setInvoices((prev) => [...prev, ...extractedInvoices]);
+      toast.success(`Successfully extracted ${extractedInvoices.length} invoice${extractedInvoices.length > 1 ? "s" : ""}!`);
+    } else {
+      toast.error("Failed to extract any invoice data.");
+    }
+
+    setSelectedImages([]);
+    setIsExtracting(false);
+    setExtractionProgress({ current: 0, total: 0 });
   };
 
   const handleDeleteInvoice = (id: string) => {
@@ -104,12 +125,13 @@ const Index = () => {
             </div>
 
             <ImageUploader
-              onImageSelect={handleImageSelect}
-              selectedImage={selectedImage}
+              onImagesSelect={handleImagesSelect}
+              selectedImages={selectedImages}
               onClear={handleClear}
+              onRemoveImage={handleRemoveImage}
             />
 
-            {selectedImage && (
+            {selectedImages.length > 0 && (
               <button
                 onClick={handleExtract}
                 disabled={isExtracting}
@@ -118,12 +140,12 @@ const Index = () => {
                 {isExtracting ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
-                    Extracting invoice data...
+                    Extracting {extractionProgress.current}/{extractionProgress.total}...
                   </>
                 ) : (
                   <>
                     <ScanText className="w-5 h-5" />
-                    Extract Invoice Data
+                    Extract {selectedImages.length} Invoice{selectedImages.length > 1 ? "s" : ""}
                   </>
                 )}
               </button>

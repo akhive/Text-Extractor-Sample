@@ -5,6 +5,7 @@ export const exportToExcel = (invoices: InvoiceData[], filename: string = "invoi
   // Prepare data for Excel
   const excelData = invoices.map((invoice, index) => ({
     "S.No": index + 1,
+    "Company Name": invoice.companyName || "",
     "Date": invoice.date || "",
     "TRN Number": invoice.trnNumber || "",
     "Invoice Number": invoice.invoiceNumber || "",
@@ -17,6 +18,7 @@ export const exportToExcel = (invoices: InvoiceData[], filename: string = "invoi
   // Add totals row
   const totalsRow = {
     "S.No": "" as string | number,
+    "Company Name": "",
     "Date": "",
     "TRN Number": "",
     "Invoice Number": "",
@@ -34,10 +36,11 @@ export const exportToExcel = (invoices: InvoiceData[], filename: string = "invoi
   // Set column widths
   ws["!cols"] = [
     { wch: 6 },  // S.No
+    { wch: 25 }, // Company Name
     { wch: 12 }, // Date
     { wch: 18 }, // TRN Number
     { wch: 15 }, // Invoice Number
-    { wch: 40 }, // Description
+    { wch: 35 }, // Description
     { wch: 18 }, // Amount Before VAT
     { wch: 12 }, // VAT Amount
     { wch: 15 }, // Total Amount

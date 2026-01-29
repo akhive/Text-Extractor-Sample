@@ -1,36 +1,42 @@
 import { useState, useRef, useCallback } from "react";
-import { Upload, X, Image as ImageIcon } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Images } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ImageUploaderProps {
-  onImageSelect: (imageBase64: string) => void;
-  selectedImage: string | null;
+  onImagesSelect: (imagesBase64: string[]) => void;
+  selectedImages: string[];
   onClear: () => void;
+  onRemoveImage: (index: number) => void;
 }
 
-export const ImageUploader = ({ onImageSelect, selectedImage, onClear }: ImageUploaderProps) => {
+export const ImageUploader = ({ onImagesSelect, selectedImages, onClear, onRemoveImage }: ImageUploaderProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFile = useCallback((file: File) => {
-    if (!file.type.startsWith("image/")) {
-      return;
-    }
+  const handleFiles = useCallback((files: FileList) => {
+    const imageFiles = Array.from(files).filter(file => file.type.startsWith("image/"));
+    if (imageFiles.length === 0) return;
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const base64 = e.target?.result as string;
-      onImageSelect(base64);
-    };
-    reader.readAsDataURL(file);
-  }, [onImageSelect]);
+    const promises = imageFiles.map(file => {
+      return new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          resolve(e.target?.result as string);
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    Promise.all(promises).then(base64Images => {
+      onImagesSelect(base64Images);
+    });
+  }, [onImagesSelect]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  }, [handleFile]);
+    handleFiles(e.dataTransfer.files);
+  }, [handleFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -46,26 +52,64 @@ export const ImageUploader = ({ onImageSelect, selectedImage, onClear }: ImageUp
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFile(file);
+    if (e.target.files) {
+      handleFiles(e.target.files);
+    }
   };
 
-  if (selectedImage) {
+  if (selectedImages.length > 0) {
     return (
-      <div className="relative group animate-fade-in">
-        <div className="glass-card rounded-xl overflow-hidden">
-          <img
-            src={selectedImage}
-            alt="Selected"
-            className="w-full h-auto max-h-80 object-contain"
-          />
+      <div className="space-y-4 animate-fade-in">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {selectedImages.map((image, index) => (
+            <div key={index} className="relative group glass-card rounded-lg overflow-hidden aspect-square">
+              <img
+                src={image}
+                alt={`Invoice ${index + 1}`}
+                className="w-full h-full object-cover"
+              />
+              <button
+                onClick={() => onRemoveImage(index)}
+                className="absolute top-2 right-2 p-1.5 rounded-md bg-background/80 backdrop-blur-sm border border-border hover:bg-destructive hover:border-destructive transition-all duration-200 opacity-0 group-hover:opacity-100"
+              >
+                <X className="w-3 h-3 text-muted-foreground group-hover:text-destructive-foreground" />
+              </button>
+              <div className="absolute bottom-2 left-2 px-2 py-1 rounded bg-background/80 backdrop-blur-sm text-xs font-medium">
+                #{index + 1}
+              </div>
+            </div>
+          ))}
+          
+          {/* Add more button */}
+          <button
+            onClick={handleClick}
+            className="glass-card rounded-lg border-2 border-dashed border-border hover:border-primary/50 aspect-square flex flex-col items-center justify-center gap-2 transition-all duration-200"
+          >
+            <Upload className="w-6 h-6 text-muted-foreground" />
+            <span className="text-xs text-muted-foreground">Add more</span>
+          </button>
         </div>
-        <button
-          onClick={onClear}
-          className="absolute top-3 right-3 p-2 rounded-lg bg-background/80 backdrop-blur-sm border border-border hover:bg-destructive hover:border-destructive transition-all duration-200 group"
-        >
-          <X className="w-4 h-4 text-muted-foreground group-hover:text-destructive-foreground" />
-        </button>
+        
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">
+            {selectedImages.length} invoice{selectedImages.length > 1 ? "s" : ""} selected
+          </span>
+          <button
+            onClick={onClear}
+            className="text-sm text-destructive hover:underline"
+          >
+            Clear all
+          </button>
+        </div>
+        
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={handleInputChange}
+          className="hidden"
+        />
       </div>
     );
   }
@@ -86,6 +130,7 @@ export const ImageUploader = ({ onImageSelect, selectedImage, onClear }: ImageUp
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        multiple
         onChange={handleInputChange}
         className="hidden"
       />
@@ -98,16 +143,16 @@ export const ImageUploader = ({ onImageSelect, selectedImage, onClear }: ImageUp
         {isDragging ? (
           <ImageIcon className="w-8 h-8 text-primary" />
         ) : (
-          <Upload className="w-8 h-8 text-primary" />
+          <Images className="w-8 h-8 text-primary" />
         )}
       </div>
       
       <div className="text-center space-y-2">
         <p className="text-foreground font-medium">
-          {isDragging ? "Drop your image here" : "Drop an image or click to upload"}
+          {isDragging ? "Drop your images here" : "Drop images or click to upload"}
         </p>
         <p className="text-sm text-muted-foreground">
-          Supports PNG, JPG, WEBP, and more
+          Upload multiple invoices at once
         </p>
       </div>
     </div>

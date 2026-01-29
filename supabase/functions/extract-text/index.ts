@@ -37,6 +37,7 @@ serve(async (req) => {
           {
             role: "system",
             content: `You are an expert at extracting invoice data. Extract the following fields from tax invoices:
+- Company Name (the name of the company issuing the invoice)
 - Date (the invoice date)
 - TRN Number (Tax Registration Number of the seller)
 - Invoice Number
@@ -47,6 +48,7 @@ serve(async (req) => {
 
 Return ONLY a valid JSON object with these exact keys:
 {
+  "companyName": "string or null",
   "date": "string or null",
   "trnNumber": "string or null", 
   "invoiceNumber": "string or null",
@@ -111,6 +113,7 @@ Do not include any markdown formatting or explanation, just the JSON object.`
     } catch {
       console.error("Failed to parse invoice data:", content);
       invoiceData = {
+        companyName: null,
         date: null,
         trnNumber: null,
         invoiceNumber: null,
