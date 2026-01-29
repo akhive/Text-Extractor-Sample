@@ -36,11 +36,11 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are an expert at extracting invoice data. Extract the following fields from tax invoices:
+            content: `You are an expert at extracting invoice data. Extract the following fields from tax invoices and POS receipts:
 - Company Name (the name of the company issuing the invoice)
 - Date (the invoice date)
 - TRN Number (Tax Registration Number of the seller)
-- Invoice Number
+- Invoice Number (for POS bills/receipts: use the last 5 digits under the barcode OR the receipt number if no traditional invoice number exists)
 - Description (brief description of items/services)
 - Amount Before VAT (subtotal before tax)
 - VAT Amount
