@@ -1,6 +1,22 @@
 import ExcelJS from "exceljs";
 import { InvoiceData } from "@/types/invoice";
 
+const formatDateToDDMMYYYY = (dateStr: string | null): string => {
+  if (!dateStr) return "";
+  
+  // Try to parse common date formats
+  const date = new Date(dateStr);
+  if (!isNaN(date.getTime())) {
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+  
+  // If parsing fails, return original string
+  return dateStr;
+};
+
 export const exportToExcel = async (invoices: InvoiceData[], filename: string = "invoices") => {
   // Create workbook and worksheet
   const workbook = new ExcelJS.Workbook();
@@ -32,7 +48,7 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
     worksheet.addRow({
       no: index + 1,
       companyName: invoice.companyName || "",
-      date: invoice.date || "",
+      date: formatDateToDDMMYYYY(invoice.date),
       invoiceNumber: invoice.invoiceNumber || "",
       amountBeforeVat: invoice.amountBeforeVat || 0,
       vatAmount: invoice.vatAmount || 0,
