@@ -84,7 +84,7 @@ serve(async (req) => {
 - Date (the invoice date)
 - TRN Number (Tax Registration Number of the seller)
 - Invoice Number (for POS bills/receipts: use the last 5 digits under the barcode OR the receipt number if no traditional invoice number exists)
-- Description (brief description of items/services)
+- Description: Extract ONLY 5-6 item/material descriptions. Prefer the 5-6 highest-priced items if prices are visible. If prices are not available, select any 5-6 items randomly. Ignore all other items and pages. Format as a comma-separated list.
 - Amount Before VAT (subtotal before tax)
 - VAT Amount
 - Total Amount
@@ -95,7 +95,7 @@ Return ONLY a valid JSON object with these exact keys:
   "date": "string or null",
   "trnNumber": "string or null", 
   "invoiceNumber": "string or null",
-  "description": "string or null",
+  "description": "string or null (comma-separated list of 5-6 items max)",
   "amountBeforeVat": "number or null",
   "vatAmount": "number or null",
   "totalAmount": "number or null"
