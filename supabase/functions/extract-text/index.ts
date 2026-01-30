@@ -44,6 +44,25 @@ serve(async (req) => {
       );
     }
 
+    // Validate base64 image format
+    if (typeof imageBase64 !== "string" || !imageBase64.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid image format. Supported formats: PNG, JPEG, WebP, GIF" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Validate image size (max 10MB after base64 encoding)
+    const base64Data = imageBase64.split(",")[1] || "";
+    const sizeInBytes = (base64Data.length * 3) / 4;
+    const maxSizeInBytes = 10 * 1024 * 1024; // 10MB
+    if (sizeInBytes > maxSizeInBytes) {
+      return new Response(
+        JSON.stringify({ error: "Image too large. Maximum size is 10MB" }),
+        { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY is not configured");
