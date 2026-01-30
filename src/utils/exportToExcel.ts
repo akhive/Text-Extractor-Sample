@@ -16,6 +16,7 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
     { header: "Vat 5%", key: "vatAmount", width: 12 },
     { header: "Total Amt Dhs.", key: "totalAmount", width: 15 },
     { header: "Purpose", key: "description", width: 35 },
+    { header: "TRN", key: "trnNumber", width: 20 },
   ];
 
   // Style header row
@@ -37,6 +38,7 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
       vatAmount: invoice.vatAmount || 0,
       totalAmount: invoice.totalAmount || 0,
       description: invoice.description || "",
+      trnNumber: invoice.trnNumber || "",
     });
   });
 
@@ -50,6 +52,7 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
     vatAmount: invoices.reduce((sum, inv) => sum + (inv.vatAmount || 0), 0),
     totalAmount: invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0),
     description: "",
+    trnNumber: "",
   });
 
   // Style totals row
