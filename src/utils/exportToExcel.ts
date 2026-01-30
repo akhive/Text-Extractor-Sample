@@ -8,15 +8,13 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
 
   // Define columns
   worksheet.columns = [
-    { header: "S.No", key: "sno", width: 6 },
-    { header: "Company Name", key: "companyName", width: 25 },
+    { header: "No.", key: "no", width: 6 },
+    { header: "Name", key: "companyName", width: 25 },
     { header: "Date", key: "date", width: 12 },
-    { header: "TRN Number", key: "trnNumber", width: 18 },
-    { header: "Invoice Number", key: "invoiceNumber", width: 15 },
-    { header: "Description", key: "description", width: 35 },
-    { header: "Amount Before VAT", key: "amountBeforeVat", width: 18 },
-    { header: "VAT Amount", key: "vatAmount", width: 12 },
-    { header: "Total Amount", key: "totalAmount", width: 15 },
+    { header: "Inv. No.", key: "invoiceNumber", width: 15 },
+    { header: "Amount Dhs.", key: "amountBeforeVat", width: 15 },
+    { header: "Vat 5%", key: "vatAmount", width: 12 },
+    { header: "Purpose", key: "description", width: 35 },
   ];
 
   // Style header row
@@ -30,29 +28,25 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
   // Add invoice data rows
   invoices.forEach((invoice, index) => {
     worksheet.addRow({
-      sno: index + 1,
+      no: index + 1,
       companyName: invoice.companyName || "",
       date: invoice.date || "",
-      trnNumber: invoice.trnNumber || "",
       invoiceNumber: invoice.invoiceNumber || "",
-      description: invoice.description || "",
       amountBeforeVat: invoice.amountBeforeVat || 0,
       vatAmount: invoice.vatAmount || 0,
-      totalAmount: invoice.totalAmount || 0,
+      description: invoice.description || "",
     });
   });
 
   // Add totals row
   const totalsRow = worksheet.addRow({
-    sno: "",
+    no: "",
     companyName: "",
     date: "",
-    trnNumber: "",
-    invoiceNumber: "",
-    description: "TOTAL",
+    invoiceNumber: "TOTAL",
     amountBeforeVat: invoices.reduce((sum, inv) => sum + (inv.amountBeforeVat || 0), 0),
     vatAmount: invoices.reduce((sum, inv) => sum + (inv.vatAmount || 0), 0),
-    totalAmount: invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0),
+    description: "",
   });
 
   // Style totals row

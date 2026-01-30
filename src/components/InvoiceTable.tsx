@@ -119,20 +119,22 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
-              <TableHead className="text-muted-foreground font-semibold">Company</TableHead>
+              <TableHead className="text-muted-foreground font-semibold w-14">No.</TableHead>
+              <TableHead className="text-muted-foreground font-semibold">Name</TableHead>
               <TableHead className="text-muted-foreground font-semibold">Date</TableHead>
-              <TableHead className="text-muted-foreground font-semibold">TRN Number</TableHead>
-              <TableHead className="text-muted-foreground font-semibold">Invoice No.</TableHead>
-              <TableHead className="text-muted-foreground font-semibold">Description</TableHead>
-              <TableHead className="text-muted-foreground font-semibold text-right">Before VAT</TableHead>
-              <TableHead className="text-muted-foreground font-semibold text-right">VAT</TableHead>
-              <TableHead className="text-muted-foreground font-semibold text-right">Total</TableHead>
+              <TableHead className="text-muted-foreground font-semibold">Inv. No.</TableHead>
+              <TableHead className="text-muted-foreground font-semibold text-right">Amount Dhs.</TableHead>
+              <TableHead className="text-muted-foreground font-semibold text-right">Vat 5%</TableHead>
+              <TableHead className="text-muted-foreground font-semibold">Purpose</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {invoices.map((invoice) => (
+            {invoices.map((invoice, index) => (
               <TableRow key={invoice.id} className="border-border hover:bg-muted/30">
+                <TableCell className="mono-text text-sm font-medium">
+                  {index + 1}
+                </TableCell>
                 <TableCell className="text-sm max-w-32">
                   {renderEditableCell(invoice, "companyName", invoice.companyName || "-")}
                 </TableCell>
@@ -140,13 +142,7 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
                   {renderEditableCell(invoice, "date", invoice.date || "-")}
                 </TableCell>
                 <TableCell className="mono-text text-sm">
-                  {renderEditableCell(invoice, "trnNumber", invoice.trnNumber || "-")}
-                </TableCell>
-                <TableCell className="mono-text text-sm">
                   {renderEditableCell(invoice, "invoiceNumber", invoice.invoiceNumber || "-")}
-                </TableCell>
-                <TableCell className="text-sm max-w-40">
-                  {renderEditableCell(invoice, "description", invoice.description || "-")}
                 </TableCell>
                 <TableCell className="mono-text text-sm text-right">
                   {renderEditableCell(invoice, "amountBeforeVat", formatAmount(invoice.amountBeforeVat))}
@@ -154,8 +150,8 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
                 <TableCell className="mono-text text-sm text-right">
                   {renderEditableCell(invoice, "vatAmount", formatAmount(invoice.vatAmount))}
                 </TableCell>
-                <TableCell className="mono-text text-sm text-right font-medium text-primary">
-                  {renderEditableCell(invoice, "totalAmount", formatAmount(invoice.totalAmount))}
+                <TableCell className="text-sm max-w-40">
+                  {renderEditableCell(invoice, "description", invoice.description || "-")}
                 </TableCell>
                 <TableCell>
                   <button
@@ -175,21 +171,15 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
       <div className="border-t border-border bg-muted/20 p-4">
         <div className="flex justify-end gap-8">
           <div className="text-right">
-            <p className="text-xs text-muted-foreground mb-1">Total Before VAT</p>
+            <p className="text-xs text-muted-foreground mb-1">Total Amount Dhs.</p>
             <p className="mono-text font-semibold">
               {formatAmount(invoices.reduce((sum, inv) => sum + (inv.amountBeforeVat || 0), 0))}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-muted-foreground mb-1">Total VAT</p>
+            <p className="text-xs text-muted-foreground mb-1">Total Vat 5%</p>
             <p className="mono-text font-semibold">
               {formatAmount(invoices.reduce((sum, inv) => sum + (inv.vatAmount || 0), 0))}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground mb-1">Grand Total</p>
-            <p className="mono-text font-semibold text-primary">
-              {formatAmount(invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0))}
             </p>
           </div>
         </div>
