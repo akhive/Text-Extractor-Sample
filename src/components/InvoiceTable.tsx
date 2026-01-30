@@ -125,6 +125,7 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
               <TableHead className="text-muted-foreground font-semibold">Inv. No.</TableHead>
               <TableHead className="text-muted-foreground font-semibold text-right">Amount Dhs.</TableHead>
               <TableHead className="text-muted-foreground font-semibold text-right">Vat 5%</TableHead>
+              <TableHead className="text-muted-foreground font-semibold text-right">Total Amt Dhs.</TableHead>
               <TableHead className="text-muted-foreground font-semibold">Purpose</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
@@ -149,6 +150,9 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
                 </TableCell>
                 <TableCell className="mono-text text-sm text-right">
                   {renderEditableCell(invoice, "vatAmount", formatAmount(invoice.vatAmount))}
+                </TableCell>
+                <TableCell className="mono-text text-sm text-right font-medium text-primary">
+                  {renderEditableCell(invoice, "totalAmount", formatAmount(invoice.totalAmount))}
                 </TableCell>
                 <TableCell className="text-sm max-w-40">
                   {renderEditableCell(invoice, "description", invoice.description || "-")}
