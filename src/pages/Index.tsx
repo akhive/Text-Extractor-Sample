@@ -1,17 +1,25 @@
 import { useState } from "react";
-import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus } from "lucide-react";
+import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut } from "lucide-react";
 import { ImageUploader } from "@/components/ImageUploader";
 import { InvoiceTable } from "@/components/InvoiceTable";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { InvoiceData } from "@/types/invoice";
 import { exportToExcel } from "@/utils/exportToExcel";
+import { Button } from "@/components/ui/button";
 
 const Index = () => {
+  const { signOut, user } = useAuth();
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionProgress, setExtractionProgress] = useState({ current: 0, total: 0 });
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success("Signed out successfully");
+  };
 
   const handleImagesSelect = (newImages: string[]) => {
     setSelectedImages((prev) => [...prev, ...newImages]);
@@ -109,6 +117,19 @@ const Index = () => {
       </div>
 
       <div className="relative z-10 container max-w-6xl mx-auto px-4 py-12 md:py-16">
+        {/* Top bar with sign out */}
+        <div className="flex justify-end mb-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleSignOut}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Sign Out
+          </Button>
+        </div>
+
         {/* Header */}
         <div className="text-center mb-10 space-y-4">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
