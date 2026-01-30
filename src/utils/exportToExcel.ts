@@ -1,59 +1,82 @@
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import { InvoiceData } from "@/types/invoice";
 
-export const exportToExcel = (invoices: InvoiceData[], filename: string = "invoices") => {
-  // Prepare data for Excel
-  const excelData = invoices.map((invoice, index) => ({
-    "S.No": index + 1,
-    "Company Name": invoice.companyName || "",
-    "Date": invoice.date || "",
-    "TRN Number": invoice.trnNumber || "",
-    "Invoice Number": invoice.invoiceNumber || "",
-    "Description": invoice.description || "",
-    "Amount Before VAT": invoice.amountBeforeVat || 0,
-    "VAT Amount": invoice.vatAmount || 0,
-    "Total Amount": invoice.totalAmount || 0,
-  }));
+export const exportToExcel = async (invoices: InvoiceData[], filename: string = "invoices") => {
+  // Create workbook and worksheet
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet("Invoices");
 
-  // Add totals row
-  const totalsRow = {
-    "S.No": "" as string | number,
-    "Company Name": "",
-    "Date": "",
-    "TRN Number": "",
-    "Invoice Number": "",
-    "Description": "TOTAL",
-    "Amount Before VAT": invoices.reduce((sum, inv) => sum + (inv.amountBeforeVat || 0), 0),
-    "VAT Amount": invoices.reduce((sum, inv) => sum + (inv.vatAmount || 0), 0),
-    "Total Amount": invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0),
-  };
-
-  const allData: Array<typeof totalsRow> = [...excelData, totalsRow];
-
-  // Create worksheet
-  const ws = XLSX.utils.json_to_sheet(allData);
-
-  // Set column widths
-  ws["!cols"] = [
-    { wch: 6 },  // S.No
-    { wch: 25 }, // Company Name
-    { wch: 12 }, // Date
-    { wch: 18 }, // TRN Number
-    { wch: 15 }, // Invoice Number
-    { wch: 35 }, // Description
-    { wch: 18 }, // Amount Before VAT
-    { wch: 12 }, // VAT Amount
-    { wch: 15 }, // Total Amount
+  // Define columns
+  worksheet.columns = [
+    { header: "S.No", key: "sno", width: 6 },
+    { header: "Company Name", key: "companyName", width: 25 },
+    { header: "Date", key: "date", width: 12 },
+    { header: "TRN Number", key: "trnNumber", width: 18 },
+    { header: "Invoice Number", key: "invoiceNumber", width: 15 },
+    { header: "Description", key: "description", width: 35 },
+    { header: "Amount Before VAT", key: "amountBeforeVat", width: 18 },
+    { header: "VAT Amount", key: "vatAmount", width: 12 },
+    { header: "Total Amount", key: "totalAmount", width: 15 },
   ];
 
-  // Create workbook
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Invoices");
+  // Style header row
+  worksheet.getRow(1).font = { bold: true };
+  worksheet.getRow(1).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FFE0E0E0" },
+  };
+
+  // Add invoice data rows
+  invoices.forEach((invoice, index) => {
+    worksheet.addRow({
+      sno: index + 1,
+      companyName: invoice.companyName || "",
+      date: invoice.date || "",
+      trnNumber: invoice.trnNumber || "",
+      invoiceNumber: invoice.invoiceNumber || "",
+      description: invoice.description || "",
+      amountBeforeVat: invoice.amountBeforeVat || 0,
+      vatAmount: invoice.vatAmount || 0,
+      totalAmount: invoice.totalAmount || 0,
+    });
+  });
+
+  // Add totals row
+  const totalsRow = worksheet.addRow({
+    sno: "",
+    companyName: "",
+    date: "",
+    trnNumber: "",
+    invoiceNumber: "",
+    description: "TOTAL",
+    amountBeforeVat: invoices.reduce((sum, inv) => sum + (inv.amountBeforeVat || 0), 0),
+    vatAmount: invoices.reduce((sum, inv) => sum + (inv.vatAmount || 0), 0),
+    totalAmount: invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0),
+  });
+
+  // Style totals row
+  totalsRow.font = { bold: true };
+  totalsRow.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FFF0F0F0" },
+  };
 
   // Generate filename with date
   const date = new Date().toISOString().split("T")[0];
   const fullFilename = `${filename}_${date}.xlsx`;
 
-  // Download file
-  XLSX.writeFile(wb, fullFilename);
+  // Generate buffer and trigger download
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { 
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" 
+  });
+  
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fullFilename;
+  link.click();
+  window.URL.revokeObjectURL(url);
 };
