@@ -86,13 +86,18 @@ const Index = () => {
     );
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (invoices.length === 0) {
       toast.error("No invoices to export");
       return;
     }
-    exportToExcel(invoices);
-    toast.success("Excel file downloaded!");
+    try {
+      await exportToExcel(invoices);
+      toast.success("Excel file downloaded!");
+    } catch (error) {
+      console.error("Export error:", error);
+      toast.error("Failed to export to Excel");
+    }
   };
 
   return (
