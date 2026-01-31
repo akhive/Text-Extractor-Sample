@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut } from "lucide-react";
+import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut, Calculator } from "lucide-react";
 import { ImageUploader } from "@/components/ImageUploader";
 import { InvoiceTable } from "@/components/InvoiceTable";
 import { supabase } from "@/integrations/supabase/client";
@@ -92,6 +92,27 @@ const Index = () => {
     setInvoices((prev) =>
       prev.map((inv) => (inv.id === id ? { ...inv, ...updates } : inv))
     );
+  };
+
+  const handleFixVat = () => {
+    const VAT_RATE = 0.05;
+    
+    setInvoices((prev) =>
+      prev.map((inv) => {
+        const totalAmount = inv.totalAmount;
+        if (totalAmount !== null && totalAmount > 0) {
+          const calculatedNetAmount = Math.round((totalAmount / (1 + VAT_RATE)) * 100) / 100;
+          const calculatedVatAmount = Math.round((totalAmount - calculatedNetAmount) * 100) / 100;
+          return {
+            ...inv,
+            amountBeforeVat: calculatedNetAmount,
+            vatAmount: calculatedVatAmount,
+          };
+        }
+        return inv;
+      })
+    );
+    toast.success("VAT recalculated for all invoices");
   };
 
   const handleExport = async () => {
@@ -237,13 +258,22 @@ const Index = () => {
           <div className="mt-10 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-foreground">Extracted Invoices</h2>
-              <button
-                onClick={handleExport}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-secondary border border-border text-secondary-foreground hover:bg-secondary/80 transition-all duration-200"
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                Export to Excel
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleFixVat}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-accent text-accent-foreground hover:bg-accent/80 transition-all duration-200"
+                >
+                  <Calculator className="w-4 h-4" />
+                  Fix VAT
+                </button>
+                <button
+                  onClick={handleExport}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-secondary border border-border text-secondary-foreground hover:bg-secondary/80 transition-all duration-200"
+                >
+                  <FileSpreadsheet className="w-4 h-4" />
+                  Export to Excel
+                </button>
+              </div>
             </div>
 
             <InvoiceTable invoices={invoices} onDelete={handleDeleteInvoice} onUpdate={handleUpdateInvoice} />
