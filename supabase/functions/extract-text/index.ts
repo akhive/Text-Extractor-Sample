@@ -212,6 +212,21 @@ Do not include any markdown formatting or explanation, just the JSON object.`
       // Clean up the response in case it has markdown code blocks
       const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
       invoiceData = JSON.parse(cleanContent);
+      
+      // Apply reverse VAT calculation from total amount (VAT-inclusive)
+      // Formula: Net = Total / 1.05, VAT = Total - Net
+      const VAT_RATE = 0.05;
+      const totalAmount = typeof invoiceData.totalAmount === 'number' ? invoiceData.totalAmount : null;
+      
+      if (totalAmount !== null && totalAmount > 0) {
+        // Calculate using reverse VAT formula
+        const calculatedNetAmount = Math.round((totalAmount / (1 + VAT_RATE)) * 100) / 100;
+        const calculatedVatAmount = Math.round((totalAmount - calculatedNetAmount) * 100) / 100;
+        
+        // Override the AI-extracted values with calculated values
+        invoiceData.amountBeforeVat = calculatedNetAmount;
+        invoiceData.vatAmount = calculatedVatAmount;
+      }
     } catch {
       logError("parse", "json_parse_error");
       invoiceData = {
