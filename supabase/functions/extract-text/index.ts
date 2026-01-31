@@ -214,8 +214,7 @@ Do not include any markdown formatting or explanation, just the JSON object.`
       invoiceData = JSON.parse(cleanContent);
       
       // Apply reverse VAT calculation from total amount (VAT-inclusive)
-      // Formula: Net = Total / 1.05, VAT = Total - Net
-      const VAT_RATE = 0.05;
+      // Formula: VAT = Total * 5 / 105 (floor to 2 decimals), Net = Total - VAT
       
       // Parse totalAmount - AI may return it as string or number
       let totalAmount: number | null = null;
@@ -227,9 +226,9 @@ Do not include any markdown formatting or explanation, just the JSON object.`
       }
       
       if (totalAmount !== null && totalAmount > 0) {
-        // Calculate using reverse VAT formula
-        const calculatedNetAmount = Math.round((totalAmount / (1 + VAT_RATE)) * 100) / 100;
-        const calculatedVatAmount = Math.round((totalAmount - calculatedNetAmount) * 100) / 100;
+        // Calculate VAT = Total * 5 / 105, floor to 2 decimals
+        const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
+        const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
         
         // Override the AI-extracted values with calculated values
         invoiceData.totalAmount = totalAmount; // Ensure it's a number
