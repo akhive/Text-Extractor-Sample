@@ -95,14 +95,13 @@ const Index = () => {
   };
 
   const handleFixVat = () => {
-    const VAT_RATE = 0.05;
-    
     setInvoices((prev) =>
       prev.map((inv) => {
         const totalAmount = inv.totalAmount;
         if (totalAmount !== null && totalAmount > 0) {
-          const calculatedNetAmount = Math.round((totalAmount / (1 + VAT_RATE)) * 100) / 100;
-          const calculatedVatAmount = Math.round((totalAmount - calculatedNetAmount) * 100) / 100;
+          // VAT = Total * 5 / 105, rounded down to 2 decimals
+          const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
+          const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
           return {
             ...inv,
             amountBeforeVat: calculatedNetAmount,
