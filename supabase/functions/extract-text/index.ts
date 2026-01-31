@@ -1,12 +1,39 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+// Allowed origins for CORS - restrict to known domains
+const ALLOWED_ORIGINS = [
+  "https://extractorbyak.lovable.app",
+  "https://id-preview--73811fc1-77f2-48ba-822a-cde537652fa4.lovable.app",
+  "http://localhost:8080",
+  "http://localhost:5173",
+  "http://localhost:3000"
+];
+
+const getCorsHeaders = (origin: string | null) => {
+  const isAllowed = origin && ALLOWED_ORIGINS.some(allowed => 
+    origin === allowed || origin.endsWith('.lovable.app')
+  );
+  
+  return {
+    "Access-Control-Allow-Origin": isAllowed ? origin : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  };
+};
+
+// Structured error logging - avoids exposing sensitive details
+const logError = (context: string, errorType?: string) => {
+  console.error(JSON.stringify({
+    context,
+    errorType: errorType || "unknown",
+    timestamp: new Date().toISOString()
+  }));
 };
 
 serve(async (req) => {
+  const origin = req.headers.get("origin");
+  const corsHeaders = getCorsHeaders(origin);
+
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -50,7 +77,7 @@ serve(async (req) => {
       });
 
     if (rateLimitError) {
-      console.error("Rate limit check error:", rateLimitError);
+      logError("rate_limit_check", "database_error");
       // Continue processing if rate limit check fails (fail-open for availability)
     } else if (rateLimitData && rateLimitData.length > 0 && !rateLimitData[0].allowed) {
       const resetsAt = new Date(rateLimitData[0].resets_at).toISOString();
@@ -94,7 +121,11 @@ serve(async (req) => {
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+      logError("config", "missing_api_key");
+      return new Response(
+        JSON.stringify({ error: "Service configuration error" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -165,8 +196,7 @@ Do not include any markdown formatting or explanation, just the JSON object.`
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      logError("ai_gateway", `http_${response.status}`);
       return new Response(
         JSON.stringify({ error: "Failed to process image" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -183,7 +213,7 @@ Do not include any markdown formatting or explanation, just the JSON object.`
       const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
       invoiceData = JSON.parse(cleanContent);
     } catch {
-      console.error("Failed to parse invoice data:", content);
+      logError("parse", "json_parse_error");
       invoiceData = {
         companyName: null,
         date: null,
@@ -201,7 +231,7 @@ Do not include any markdown formatting or explanation, just the JSON object.`
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Extract text error:", error);
+    logError("general", error instanceof Error ? error.name : "unknown");
     return new Response(
       JSON.stringify({ error: "An error occurred while processing your request" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
