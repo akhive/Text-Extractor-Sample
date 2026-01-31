@@ -35,6 +35,35 @@ serve(async (req) => {
       );
     }
 
+    // Rate limiting: 50 requests per hour per user
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    const { data: rateLimitData, error: rateLimitError } = await supabaseAdmin
+      .rpc("check_rate_limit", {
+        p_user_id: user.id,
+        p_endpoint: "extract-text",
+        p_max_requests: 50,
+        p_window_seconds: 3600
+      });
+
+    if (rateLimitError) {
+      console.error("Rate limit check error:", rateLimitError);
+      // Continue processing if rate limit check fails (fail-open for availability)
+    } else if (rateLimitData && rateLimitData.length > 0 && !rateLimitData[0].allowed) {
+      const resetsAt = new Date(rateLimitData[0].resets_at).toISOString();
+      return new Response(
+        JSON.stringify({ 
+          error: "Rate limit exceeded. Please try again later.",
+          resets_at: resetsAt,
+          current_count: rateLimitData[0].current_count
+        }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const { imageBase64 } = await req.json();
 
     if (!imageBase64) {
