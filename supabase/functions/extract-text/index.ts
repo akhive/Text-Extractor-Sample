@@ -30,6 +30,39 @@ const logError = (context: string, errorType?: string) => {
   }));
 };
 
+// Normalize date strings to DD/MM/YYYY format
+const normalizeDateToDDMMYYYY = (dateStr: string): string => {
+  const cleaned = dateStr.trim();
+  
+  // Pattern: DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+  let match = cleaned.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (match) {
+    const day = match[1].padStart(2, "0");
+    const month = match[2].padStart(2, "0");
+    return `${day}/${month}/${match[3]}`;
+  }
+  
+  // Pattern: DD/MM/YY or DD-MM-YY or DD.MM.YY
+  match = cleaned.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2})$/);
+  if (match) {
+    const day = match[1].padStart(2, "0");
+    const month = match[2].padStart(2, "0");
+    const year = parseInt(match[3]) > 50 ? `19${match[3]}` : `20${match[3]}`;
+    return `${day}/${month}/${year}`;
+  }
+  
+  // Pattern: YYYY/MM/DD or YYYY-MM-DD or YYYY.MM.DD
+  match = cleaned.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+  if (match) {
+    const day = match[3].padStart(2, "0");
+    const month = match[2].padStart(2, "0");
+    return `${day}/${month}/${match[1]}`;
+  }
+  
+  // Fallback: return original if no pattern matches
+  return dateStr;
+};
+
 serve(async (req) => {
   const origin = req.headers.get("origin");
   const corsHeaders = getCorsHeaders(origin);
@@ -212,6 +245,11 @@ Do not include any markdown formatting or explanation, just the JSON object.`
       // Clean up the response in case it has markdown code blocks
       const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
       invoiceData = JSON.parse(cleanContent);
+      
+      // Normalize date to DD/MM/YYYY format
+      if (invoiceData.date && typeof invoiceData.date === 'string') {
+        invoiceData.date = normalizeDateToDDMMYYYY(invoiceData.date);
+      }
       
       // Apply reverse VAT calculation from total amount (VAT-inclusive)
       // Formula: VAT = Total * 5 / 105 (floor to 2 decimals), Net = Total - VAT

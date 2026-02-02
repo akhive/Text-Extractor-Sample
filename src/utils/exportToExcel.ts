@@ -4,8 +4,44 @@ import { InvoiceData } from "@/types/invoice";
 const formatDateToDDMMYYYY = (dateStr: string | null): string => {
   if (!dateStr) return "";
   
-  // Try to parse common date formats
-  const date = new Date(dateStr);
+  const cleaned = dateStr.trim();
+  
+  // Try various date patterns and normalize to DD/MM/YYYY
+  
+  // Pattern: DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+  let match = cleaned.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (match) {
+    const day = match[1].padStart(2, "0");
+    const month = match[2].padStart(2, "0");
+    return `${day}/${month}/${match[3]}`;
+  }
+  
+  // Pattern: DD/MM/YY or DD-MM-YY or DD.MM.YY
+  match = cleaned.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2})$/);
+  if (match) {
+    const day = match[1].padStart(2, "0");
+    const month = match[2].padStart(2, "0");
+    const year = parseInt(match[3]) > 50 ? `19${match[3]}` : `20${match[3]}`;
+    return `${day}/${month}/${year}`;
+  }
+  
+  // Pattern: YYYY/MM/DD or YYYY-MM-DD or YYYY.MM.DD
+  match = cleaned.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+  if (match) {
+    const day = match[3].padStart(2, "0");
+    const month = match[2].padStart(2, "0");
+    return `${day}/${month}/${match[1]}`;
+  }
+  
+  // Pattern: MM/DD/YYYY (US format) - less common, try last
+  match = cleaned.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (match && parseInt(match[1]) > 12) {
+    // If first number > 12, it's likely DD/MM format (already handled above)
+    // This branch handles ambiguous cases where month > 12 means it's actually day
+  }
+  
+  // Fallback: try native Date parsing
+  const date = new Date(cleaned);
   if (!isNaN(date.getTime())) {
     const day = String(date.getDate()).padStart(2, "0");
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -13,7 +49,7 @@ const formatDateToDDMMYYYY = (dateStr: string | null): string => {
     return `${day}/${month}/${year}`;
   }
   
-  // If parsing fails, return original string
+  // If all parsing fails, return original string
   return dateStr;
 };
 
