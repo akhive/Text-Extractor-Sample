@@ -117,9 +117,9 @@ const Index = () => {
       })
     );
     if (fixedCount > 0) {
-      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""}`);
+      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""} with missing VAT`);
     } else {
-      toast.info("No invoices needed VAT recalculation");
+      toast.info("No invoices with missing VAT found");
     }
   };
 
