@@ -225,24 +225,18 @@ Do not include any markdown formatting or explanation, just the JSON object.`
         totalAmount = isNaN(parsed) ? null : parsed;
       }
       
-      // Only apply reverse VAT calculation if VAT amount is missing or zero
-      const existingVat = typeof invoiceData.vatAmount === 'number' ? invoiceData.vatAmount : 
-        (typeof invoiceData.vatAmount === 'string' ? parseFloat(invoiceData.vatAmount.replace(/[^0-9.-]/g, '')) : null);
-      
-      if (totalAmount !== null && totalAmount > 0 && (existingVat === null || isNaN(existingVat) || existingVat === 0)) {
+      // Always apply reverse VAT calculation from total amount
+      if (totalAmount !== null && totalAmount > 0) {
         // Calculate VAT = Total * 5 / 105, floor to 2 decimals
         const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
         const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
         
         // Override the AI-extracted values with calculated values
-        invoiceData.totalAmount = totalAmount; // Ensure it's a number
+        invoiceData.totalAmount = totalAmount;
         invoiceData.amountBeforeVat = calculatedNetAmount;
         invoiceData.vatAmount = calculatedVatAmount;
         
-        console.log(`VAT Calculation Applied: Total=${totalAmount}, Net=${calculatedNetAmount}, VAT=${calculatedVatAmount}`);
-      } else if (totalAmount !== null) {
-        invoiceData.totalAmount = totalAmount; // Ensure it's a number
-        console.log(`VAT Preserved: Total=${totalAmount}, Existing VAT=${existingVat}`);
+        console.log(`VAT Calculation: Total=${totalAmount}, Net=${calculatedNetAmount}, VAT=${calculatedVatAmount}`);
       }
     } catch {
       logError("parse", "json_parse_error");

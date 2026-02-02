@@ -95,18 +95,13 @@ const Index = () => {
   };
 
   const handleFixVat = () => {
-    let fixedCount = 0;
     setInvoices((prev) =>
       prev.map((inv) => {
         const totalAmount = inv.totalAmount;
-        const existingVat = inv.vatAmount;
-        
-        // Only apply VAT calculation if VAT amount is missing or zero
-        if (totalAmount !== null && totalAmount > 0 && (existingVat === null || existingVat === 0)) {
+        if (totalAmount !== null && totalAmount > 0) {
           // VAT = Total * 5 / 105, rounded down to 2 decimals
           const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
           const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
-          fixedCount++;
           return {
             ...inv,
             amountBeforeVat: calculatedNetAmount,
@@ -116,11 +111,7 @@ const Index = () => {
         return inv;
       })
     );
-    if (fixedCount > 0) {
-      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""}`);
-    } else {
-      toast.info("No invoices needed VAT recalculation");
-    }
+    toast.success("VAT recalculated for all invoices");
   };
 
   const handleExport = async () => {
