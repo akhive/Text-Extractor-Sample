@@ -252,6 +252,7 @@ Do not include any markdown formatting or explanation, just the JSON object.`
       }
       
       // Apply reverse VAT calculation from total amount (VAT-inclusive)
+      // Only calculate if VAT amount is missing (null/undefined), NOT if it's explicitly 0
       // Formula: VAT = Total * 5 / 105 (floor to 2 decimals), Net = Total - VAT
       
       // Parse totalAmount - AI may return it as string or number
@@ -263,8 +264,17 @@ Do not include any markdown formatting or explanation, just the JSON object.`
         totalAmount = isNaN(parsed) ? null : parsed;
       }
       
-      // Always apply reverse VAT calculation from total amount
-      if (totalAmount !== null && totalAmount > 0) {
+      // Parse vatAmount to check if it's explicitly set
+      let existingVat: number | null = null;
+      if (typeof invoiceData.vatAmount === 'number') {
+        existingVat = invoiceData.vatAmount;
+      } else if (typeof invoiceData.vatAmount === 'string') {
+        const parsed = parseFloat(invoiceData.vatAmount.replace(/[^0-9.-]/g, ''));
+        existingVat = isNaN(parsed) ? null : parsed;
+      }
+      
+      // Only apply VAT calculation if VAT is null (missing), not if it's 0
+      if (totalAmount !== null && totalAmount > 0 && existingVat === null) {
         // Calculate VAT = Total * 5 / 105, floor to 2 decimals
         const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
         const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
