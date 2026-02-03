@@ -179,7 +179,7 @@ serve(async (req) => {
 - Invoice Number (for POS bills/receipts: use the last 5 digits under the barcode OR the receipt number if no traditional invoice number exists)
 - Description: Extract ONLY 5-6 item/material descriptions. Prefer the 5-6 highest-priced items if prices are visible. If prices are not available, select any 5-6 items randomly. Ignore all other items and pages. Format as a comma-separated list.
 - Amount Before VAT (subtotal before tax)
-- VAT Amount
+- VAT Amount (IMPORTANT: If the invoice shows VAT as 0, 0.00, or indicates "No VAT", "Tax Exempt", "Zero Rated", or similar, return 0. Only return null if VAT information is completely missing from the invoice.)
 - Total Amount
 
 Return ONLY a valid JSON object with these exact keys:
@@ -190,7 +190,7 @@ Return ONLY a valid JSON object with these exact keys:
   "invoiceNumber": "string or null",
   "description": "string or null (comma-separated list of 5-6 items max)",
   "amountBeforeVat": "number or null",
-  "vatAmount": "number or null",
+  "vatAmount": "number, 0, or null (use 0 if invoice explicitly shows zero VAT; use null only if VAT info is missing)",
   "totalAmount": "number or null"
 }
 
