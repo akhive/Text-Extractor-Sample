@@ -99,10 +99,9 @@ const Index = () => {
     setInvoices((prev) =>
       prev.map((inv) => {
         const totalAmount = inv.totalAmount;
-        const existingVat = inv.vatAmount;
         
-        // Only apply VAT calculation if VAT amount is null (missing), not if it's 0
-        if (totalAmount !== null && totalAmount > 0 && existingVat === null) {
+        // Calculate VAT for all invoices with a valid total amount
+        if (totalAmount !== null && totalAmount > 0) {
           // VAT = Total * 5 / 105, rounded down to 2 decimals
           const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
           const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
@@ -117,9 +116,9 @@ const Index = () => {
       })
     );
     if (fixedCount > 0) {
-      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""} with missing VAT`);
+      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""}`);
     } else {
-      toast.info("No invoices with missing VAT found");
+      toast.info("No invoices with valid total amount found");
     }
   };
 
