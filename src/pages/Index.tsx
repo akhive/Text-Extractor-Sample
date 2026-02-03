@@ -101,9 +101,9 @@ const Index = () => {
         const totalAmount = inv.totalAmount;
         const existingVat = inv.vatAmount;
         
-        // Only calculate VAT for invoices where VAT is missing (null)
-        // Skip if VAT is 0 (tax-exempt) or any other value
-        if (totalAmount !== null && totalAmount > 0 && existingVat === null) {
+        // Skip if VAT is explicitly 0 (tax-exempt invoices)
+        // Recalculate for invoices with missing VAT (null) OR incorrect VAT values (> 0)
+        if (totalAmount !== null && totalAmount > 0 && existingVat !== 0) {
           // VAT = Total * 5 / 105, rounded down to 2 decimals
           const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
           const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
@@ -118,9 +118,9 @@ const Index = () => {
       })
     );
     if (fixedCount > 0) {
-      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""} with missing VAT`);
+      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""}`);
     } else {
-      toast.info("No invoices with missing VAT found");
+      toast.info("No invoices to fix (all are tax-exempt or missing total)");
     }
   };
 
