@@ -88,6 +88,11 @@ const Index = () => {
     toast.success("Invoice removed");
   };
 
+  const handleBulkDeleteInvoices = (ids: string[]) => {
+    setInvoices((prev) => prev.filter((inv) => !ids.includes(inv.id)));
+    toast.success(`${ids.length} invoice${ids.length > 1 ? "s" : ""} removed`);
+  };
+
   const handleUpdateInvoice = (id: string, updates: Partial<InvoiceData>) => {
     setInvoices((prev) =>
       prev.map((inv) => (inv.id === id ? { ...inv, ...updates } : inv))
@@ -285,7 +290,7 @@ const Index = () => {
               </div>
             </div>
 
-            <InvoiceTable invoices={invoices} onDelete={handleDeleteInvoice} onUpdate={handleUpdateInvoice} />
+            <InvoiceTable invoices={invoices} onDelete={handleDeleteInvoice} onBulkDelete={handleBulkDeleteInvoices} onUpdate={handleUpdateInvoice} />
           </div>
         )}
 

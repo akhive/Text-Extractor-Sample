@@ -10,10 +10,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 
 interface InvoiceTableProps {
   invoices: InvoiceData[];
   onDelete: (id: string) => void;
+  onBulkDelete: (ids: string[]) => void;
   onUpdate: (id: string, updates: Partial<InvoiceData>) => void;
 }
 
@@ -25,8 +28,35 @@ interface EditingState {
   value: string;
 }
 
-export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps) => {
+export const InvoiceTable = ({ invoices, onDelete, onBulkDelete, onUpdate }: InvoiceTableProps) => {
   const [editing, setEditing] = useState<EditingState | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const allSelected = invoices.length > 0 && selectedIds.size === invoices.length;
+  const someSelected = selectedIds.size > 0 && selectedIds.size < invoices.length;
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(invoices.map((inv) => inv.id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleBulkDelete = () => {
+    onBulkDelete(Array.from(selectedIds));
+    setSelectedIds(new Set());
+  };
 
   const formatAmount = (amount: number | null) => {
     if (amount === null) return "-";
@@ -115,10 +145,39 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
 
   return (
     <div className="glass-card rounded-xl overflow-hidden animate-fade-in">
+      {/* Bulk actions bar */}
+      {selectedIds.size > 0 && (
+        <div className="flex items-center justify-between px-4 py-3 bg-muted/30 border-b border-border">
+          <span className="text-sm text-muted-foreground">
+            {selectedIds.size} invoice{selectedIds.size > 1 ? "s" : ""} selected
+          </span>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={handleBulkDelete}
+            className="flex items-center gap-2"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete Selected
+          </Button>
+        </div>
+      )}
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={allSelected}
+                  ref={(el) => {
+                    if (el) {
+                      (el as HTMLButtonElement).dataset.state = someSelected ? "indeterminate" : allSelected ? "checked" : "unchecked";
+                    }
+                  }}
+                  onCheckedChange={toggleSelectAll}
+                  aria-label="Select all"
+                />
+              </TableHead>
               <TableHead className="text-muted-foreground font-semibold w-14">No.</TableHead>
               <TableHead className="text-muted-foreground font-semibold">Name</TableHead>
               <TableHead className="text-muted-foreground font-semibold">Date</TableHead>
@@ -134,6 +193,13 @@ export const InvoiceTable = ({ invoices, onDelete, onUpdate }: InvoiceTableProps
           <TableBody>
             {invoices.map((invoice, index) => (
               <TableRow key={invoice.id} className="border-border hover:bg-muted/30">
+                <TableCell>
+                  <Checkbox
+                    checked={selectedIds.has(invoice.id)}
+                    onCheckedChange={() => toggleSelect(invoice.id)}
+                    aria-label={`Select invoice ${index + 1}`}
+                  />
+                </TableCell>
                 <TableCell className="mono-text text-sm font-medium">
                   {index + 1}
                 </TableCell>
