@@ -60,17 +60,17 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
 
   // Define columns
   worksheet.columns = [
-    { header: "No.", key: "no", width: 6 },
-    { header: "Name", key: "companyName", width: 25 },
-    { header: "Date", key: "date", width: 12 },
-    { header: "Inv. No.", key: "invoiceNumber", width: 15 },
-    { header: "Amount Dhs.", key: "amountBeforeVat", width: 15 },
-    { header: "Vat 5%", key: "vatAmount", width: 12 },
-    { header: "Total Amt Dhs.", key: "totalAmount", width: 15 },
-    { header: "Purpose", key: "description", width: 35 },
+    { header: "NO.", key: "no", width: 6 },
+    { header: "NAME", key: "companyName", width: 25 },
+    { header: "DATE", key: "date", width: 12 },
+    { header: "INV. NO.", key: "invoiceNumber", width: 15 },
+    { header: "AMOUNT DHS.", key: "amountBeforeVat", width: 15 },
+    { header: "VAT 5%", key: "vatAmount", width: 12 },
+    { header: "TOTAL AMT DHS.", key: "totalAmount", width: 15 },
+    { header: "PURPOSE", key: "description", width: 35 },
     { header: "TRN", key: "trnNumber", width: 20 },
-    { header: "Calc. VAT", key: "calculatedVat", width: 12 },
-    { header: "Variation", key: "variation", width: 12 },
+    { header: "CALC. VAT", key: "calculatedVat", width: 12 },
+    { header: "VARIATION", key: "variation", width: 12 },
   ];
 
   // Style header row
@@ -91,14 +91,14 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
       : 0;
     worksheet.addRow({
       no: index + 1,
-      companyName: invoice.companyName || "",
+      companyName: (invoice.companyName || "").toUpperCase(),
       date: formatDateToDDMMYYYY(invoice.date),
-      invoiceNumber: invoice.invoiceNumber || "",
+      invoiceNumber: (invoice.invoiceNumber || "").toUpperCase(),
       amountBeforeVat: invoice.amountBeforeVat || 0,
       vatAmount: invoice.vatAmount || 0,
       totalAmount: invoice.totalAmount || 0,
-      description: invoice.description || "",
-      trnNumber: invoice.trnNumber || "",
+      description: (invoice.description || "").toUpperCase(),
+      trnNumber: (invoice.trnNumber || "").toUpperCase(),
       calculatedVat: calcVat,
       variation: variation,
     });
