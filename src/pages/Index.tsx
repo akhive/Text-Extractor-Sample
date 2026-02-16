@@ -40,25 +40,34 @@ const Index = () => {
           body: { imageBase64 },
         });
 
+        // supabase.functions.invoke returns error for non-2xx responses
         if (error) {
-          // Check if it's a 429 rate limit error
-          if (error.message?.includes("429") || error.status === 429) {
-            const delay = Math.pow(2, attempt + 1) * 2000; // 4s, 8s, 16s
-            console.log(`Rate limited, retrying in ${delay / 1000}s (attempt ${attempt + 1}/${retries})`);
+          const errorMsg = error?.message || String(error);
+          const isRateLimit = errorMsg.includes("429") || errorMsg.toLowerCase().includes("rate limit");
+          if (isRateLimit && attempt < retries - 1) {
+            const delay = Math.pow(2, attempt + 2) * 2000; // 8s, 16s, 32s
+            console.log(`Rate limited (error), retrying in ${delay / 1000}s (attempt ${attempt + 1}/${retries})`);
+            toast.info(`Rate limited, retrying in ${Math.round(delay / 1000)}s...`);
             await new Promise((r) => setTimeout(r, delay));
             continue;
           }
           throw error;
         }
 
-        if (data.error?.includes("Rate limit")) {
-          const delay = Math.pow(2, attempt + 1) * 2000;
-          console.log(`Rate limited, retrying in ${delay / 1000}s (attempt ${attempt + 1}/${retries})`);
-          await new Promise((r) => setTimeout(r, delay));
-          continue;
+        // Check for rate limit in successful response body
+        if (data?.error && typeof data.error === "string" && data.error.toLowerCase().includes("rate limit")) {
+          if (attempt < retries - 1) {
+            const delay = Math.pow(2, attempt + 2) * 2000;
+            console.log(`Rate limited (data), retrying in ${delay / 1000}s (attempt ${attempt + 1}/${retries})`);
+            toast.info(`Rate limited, retrying in ${Math.round(delay / 1000)}s...`);
+            await new Promise((r) => setTimeout(r, delay));
+            continue;
+          }
+          toast.error("Rate limit exceeded. Please wait a moment and try again.");
+          return null;
         }
 
-        if (data.error) {
+        if (data?.error) {
           toast.error(data.error);
           return null;
         }
@@ -70,9 +79,11 @@ const Index = () => {
       } catch (error) {
         console.error("Extraction error:", error);
         if (attempt === retries - 1) return null;
+        // Wait before retry on unexpected errors too
+        await new Promise((r) => setTimeout(r, 3000));
       }
     }
-    toast.error("Failed after multiple retries. Please try again.");
+    toast.error("Failed after multiple retries. Please try again later.");
     return null;
   };
 
@@ -90,9 +101,9 @@ const Index = () => {
       if (invoice) {
         extractedInvoices.push(invoice);
       }
-      // Delay between requests to avoid AI gateway rate limiting
+      // 5-second delay between requests to avoid AI gateway rate limiting
       if (i < selectedImages.length - 1) {
-        await new Promise((r) => setTimeout(r, 3000));
+        await new Promise((r) => setTimeout(r, 5000));
       }
     }
 
