@@ -69,6 +69,10 @@ const Index = () => {
       if (invoice) {
         extractedInvoices.push(invoice);
       }
+      // Delay between requests to avoid AI gateway rate limiting
+      if (i < selectedImages.length - 1) {
+        await new Promise((r) => setTimeout(r, 2000));
+      }
     }
 
     if (extractedInvoices.length > 0) {
