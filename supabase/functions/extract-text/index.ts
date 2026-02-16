@@ -105,7 +105,7 @@ serve(async (req) => {
       .rpc("check_rate_limit", {
         p_user_id: user.id,
         p_endpoint: "extract-text",
-        p_max_requests: 50,
+        p_max_requests: 200,
         p_window_seconds: 3600
       });
 
