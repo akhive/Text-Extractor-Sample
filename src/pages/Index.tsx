@@ -33,26 +33,47 @@ const Index = () => {
     setSelectedImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const extractSingleInvoice = async (imageBase64: string): Promise<InvoiceData | null> => {
-    try {
-      const { data, error } = await supabase.functions.invoke("extract-text", {
-        body: { imageBase64 },
-      });
+  const extractSingleInvoice = async (imageBase64: string, retries = 3): Promise<InvoiceData | null> => {
+    for (let attempt = 0; attempt < retries; attempt++) {
+      try {
+        const { data, error } = await supabase.functions.invoke("extract-text", {
+          body: { imageBase64 },
+        });
 
-      if (error) throw error;
-      if (data.error) {
-        toast.error(data.error);
-        return null;
+        if (error) {
+          // Check if it's a 429 rate limit error
+          if (error.message?.includes("429") || error.status === 429) {
+            const delay = Math.pow(2, attempt + 1) * 2000; // 4s, 8s, 16s
+            console.log(`Rate limited, retrying in ${delay / 1000}s (attempt ${attempt + 1}/${retries})`);
+            await new Promise((r) => setTimeout(r, delay));
+            continue;
+          }
+          throw error;
+        }
+
+        if (data.error?.includes("Rate limit")) {
+          const delay = Math.pow(2, attempt + 1) * 2000;
+          console.log(`Rate limited, retrying in ${delay / 1000}s (attempt ${attempt + 1}/${retries})`);
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+
+        if (data.error) {
+          toast.error(data.error);
+          return null;
+        }
+
+        return {
+          id: crypto.randomUUID(),
+          ...data.invoiceData,
+        };
+      } catch (error) {
+        console.error("Extraction error:", error);
+        if (attempt === retries - 1) return null;
       }
-
-      return {
-        id: crypto.randomUUID(),
-        ...data.invoiceData,
-      };
-    } catch (error) {
-      console.error("Extraction error:", error);
-      return null;
     }
+    toast.error("Failed after multiple retries. Please try again.");
+    return null;
   };
 
   const handleExtract = async () => {
@@ -71,7 +92,7 @@ const Index = () => {
       }
       // Delay between requests to avoid AI gateway rate limiting
       if (i < selectedImages.length - 1) {
-        await new Promise((r) => setTimeout(r, 2000));
+        await new Promise((r) => setTimeout(r, 3000));
       }
     }
 
