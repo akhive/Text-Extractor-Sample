@@ -185,6 +185,8 @@ export const InvoiceTable = ({ invoices, onDelete, onBulkDelete, onUpdate }: Inv
               <TableHead className="text-muted-foreground font-semibold text-right">Amount Dhs.</TableHead>
               <TableHead className="text-muted-foreground font-semibold text-right">Vat 5%</TableHead>
               <TableHead className="text-muted-foreground font-semibold text-right">Total Amt Dhs.</TableHead>
+              <TableHead className="text-muted-foreground font-semibold text-right">Calc. VAT</TableHead>
+              <TableHead className="text-muted-foreground font-semibold text-right">Variation</TableHead>
               <TableHead className="text-muted-foreground font-semibold">Purpose</TableHead>
               <TableHead className="text-muted-foreground font-semibold">TRN</TableHead>
               <TableHead className="w-12"></TableHead>
@@ -221,6 +223,17 @@ export const InvoiceTable = ({ invoices, onDelete, onBulkDelete, onUpdate }: Inv
                 <TableCell className="mono-text text-sm text-right font-medium text-primary">
                   {renderEditableCell(invoice, "totalAmount", formatAmount(invoice.totalAmount))}
                 </TableCell>
+                <TableCell className="mono-text text-sm text-right">
+                  {formatAmount(invoice.totalAmount !== null && invoice.totalAmount > 0 ? Math.floor((invoice.totalAmount * 5 / 105) * 100) / 100 : null)}
+                </TableCell>
+                <TableCell className="mono-text text-sm text-right">
+                  {(() => {
+                    if (invoice.totalAmount === null || invoice.totalAmount <= 0 || invoice.vatAmount === null) return "-";
+                    const calcVat = Math.floor((invoice.totalAmount * 5 / 105) * 100) / 100;
+                    const variation = Math.round((calcVat - invoice.vatAmount) * 100) / 100;
+                    return <span className={variation !== 0 ? "text-destructive font-medium" : "text-muted-foreground"}>{variation >= 0 ? "" : ""}{formatAmount(variation)}</span>;
+                  })()}
+                </TableCell>
                 <TableCell className="text-sm max-w-40">
                   {renderEditableCell(invoice, "description", invoice.description || "-")}
                 </TableCell>
@@ -254,6 +267,25 @@ export const InvoiceTable = ({ invoices, onDelete, onBulkDelete, onUpdate }: Inv
             <p className="text-xs text-muted-foreground mb-1">Total Vat 5%</p>
             <p className="mono-text font-semibold">
               {formatAmount(invoices.reduce((sum, inv) => sum + (inv.vatAmount || 0), 0))}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground mb-1">Total Calc. VAT</p>
+            <p className="mono-text font-semibold">
+              {formatAmount(invoices.reduce((sum, inv) => sum + (inv.totalAmount !== null && inv.totalAmount > 0 ? Math.floor((inv.totalAmount * 5 / 105) * 100) / 100 : 0), 0))}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground mb-1">Total Variation</p>
+            <p className="mono-text font-semibold">
+              {(() => {
+                const totalVariation = invoices.reduce((sum, inv) => {
+                  if (inv.totalAmount === null || inv.totalAmount <= 0 || inv.vatAmount === null) return sum;
+                  const calcVat = Math.floor((inv.totalAmount * 5 / 105) * 100) / 100;
+                  return sum + (calcVat - inv.vatAmount);
+                }, 0);
+                return <span className={Math.abs(totalVariation) > 0.001 ? "text-destructive" : ""}>{formatAmount(Math.round(totalVariation * 100) / 100)}</span>;
+              })()}
             </p>
           </div>
         </div>

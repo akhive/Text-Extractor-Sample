@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut, Calculator } from "lucide-react";
+import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut } from "lucide-react";
 import { ImageUploader } from "@/components/ImageUploader";
 import { InvoiceTable } from "@/components/InvoiceTable";
 import { supabase } from "@/integrations/supabase/client";
@@ -99,35 +99,7 @@ const Index = () => {
     );
   };
 
-  const handleFixVat = () => {
-    let fixedCount = 0;
-    setInvoices((prev) =>
-      prev.map((inv) => {
-        const totalAmount = inv.totalAmount;
-        const existingVat = inv.vatAmount;
-        
-        // Skip if VAT is explicitly 0 (tax-exempt invoices)
-        // Recalculate for invoices with missing VAT (null) OR incorrect VAT values (> 0)
-        if (totalAmount !== null && totalAmount > 0 && existingVat !== 0) {
-          // VAT = Total * 5 / 105, rounded down to 2 decimals
-          const calculatedVatAmount = Math.floor((totalAmount * 5 / 105) * 100) / 100;
-          const calculatedNetAmount = Math.round((totalAmount - calculatedVatAmount) * 100) / 100;
-          fixedCount++;
-          return {
-            ...inv,
-            amountBeforeVat: calculatedNetAmount,
-            vatAmount: calculatedVatAmount,
-          };
-        }
-        return inv;
-      })
-    );
-    if (fixedCount > 0) {
-      toast.success(`VAT recalculated for ${fixedCount} invoice${fixedCount > 1 ? "s" : ""}`);
-    } else {
-      toast.info("No invoices to fix (all are tax-exempt or missing total)");
-    }
-  };
+
 
   const handleExport = async () => {
     if (invoices.length === 0) {
@@ -273,13 +245,6 @@ const Index = () => {
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-foreground">Extracted Invoices</h2>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={handleFixVat}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-accent text-accent-foreground hover:bg-accent/80 transition-all duration-200"
-                >
-                  <Calculator className="w-4 h-4" />
-                  Fix VAT
-                </button>
                 <button
                   onClick={handleExport}
                   className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-secondary border border-border text-secondary-foreground hover:bg-secondary/80 transition-all duration-200"
