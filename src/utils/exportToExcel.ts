@@ -69,6 +69,8 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
     { header: "Total Amt Dhs.", key: "totalAmount", width: 15 },
     { header: "Purpose", key: "description", width: 35 },
     { header: "TRN", key: "trnNumber", width: 20 },
+    { header: "Calc. VAT", key: "calculatedVat", width: 12 },
+    { header: "Variation", key: "variation", width: 12 },
   ];
 
   // Style header row
@@ -81,6 +83,12 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
 
   // Add invoice data rows
   invoices.forEach((invoice, index) => {
+    const calcVat = invoice.totalAmount !== null && invoice.totalAmount > 0
+      ? Math.floor((invoice.totalAmount * 5 / 105) * 100) / 100
+      : 0;
+    const variation = invoice.totalAmount !== null && invoice.totalAmount > 0 && invoice.vatAmount !== null
+      ? Math.round((calcVat - invoice.vatAmount) * 100) / 100
+      : 0;
     worksheet.addRow({
       no: index + 1,
       companyName: invoice.companyName || "",
@@ -91,10 +99,18 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
       totalAmount: invoice.totalAmount || 0,
       description: invoice.description || "",
       trnNumber: invoice.trnNumber || "",
+      calculatedVat: calcVat,
+      variation: variation,
     });
   });
 
   // Add totals row
+  const totalCalcVat = invoices.reduce((sum, inv) => sum + (inv.totalAmount !== null && inv.totalAmount > 0 ? Math.floor((inv.totalAmount * 5 / 105) * 100) / 100 : 0), 0);
+  const totalVariation = invoices.reduce((sum, inv) => {
+    if (inv.totalAmount === null || inv.totalAmount <= 0 || inv.vatAmount === null) return sum;
+    const cv = Math.floor((inv.totalAmount * 5 / 105) * 100) / 100;
+    return sum + (cv - inv.vatAmount);
+  }, 0);
   const totalsRow = worksheet.addRow({
     no: "",
     companyName: "",
@@ -105,6 +121,8 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
     totalAmount: invoices.reduce((sum, inv) => sum + (inv.totalAmount || 0), 0),
     description: "",
     trnNumber: "",
+    calculatedVat: totalCalcVat,
+    variation: Math.round(totalVariation * 100) / 100,
   });
 
   // Style totals row
