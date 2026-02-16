@@ -104,6 +104,15 @@ export const exportToExcel = async (invoices: InvoiceData[], filename: string = 
     });
   });
 
+  // Apply number format with commas to amount columns
+  const numFmt = '#,##0.00';
+  const numericColumns = ['amountBeforeVat', 'vatAmount', 'totalAmount', 'calculatedVat', 'variation'];
+  worksheet.columns.forEach((col) => {
+    if (numericColumns.includes(col.key as string)) {
+      col.numFmt = numFmt;
+    }
+  });
+
   // Add totals row
   const totalCalcVat = invoices.reduce((sum, inv) => sum + (inv.totalAmount !== null && inv.totalAmount > 0 ? Math.floor((inv.totalAmount * 5 / 105) * 100) / 100 : 0), 0);
   const totalVariation = invoices.reduce((sum, inv) => {
