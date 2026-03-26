@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut } from "lucide-react";
+import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut, AlertTriangle } from "lucide-react";
 import { ImageUploader } from "@/components/ImageUploader";
 import { InvoiceTable } from "@/components/InvoiceTable";
+import { FailedBillsDialog, FailedBill } from "@/components/FailedBillsDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -15,6 +16,9 @@ const Index = () => {
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionProgress, setExtractionProgress] = useState({ current: 0, total: 0 });
+  const [failedBills, setFailedBills] = useState<FailedBill[]>([]);
+  const [showFailedDialog, setShowFailedDialog] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   const handleSignOut = async () => {
     await signOut();
@@ -94,12 +98,19 @@ const Index = () => {
     setExtractionProgress({ current: 0, total: selectedImages.length });
     
     const extractedInvoices: InvoiceData[] = [];
+    const newFailedBills: FailedBill[] = [];
     
     for (let i = 0; i < selectedImages.length; i++) {
       setExtractionProgress({ current: i + 1, total: selectedImages.length });
       const invoice = await extractSingleInvoice(selectedImages[i]);
       if (invoice) {
         extractedInvoices.push(invoice);
+      } else {
+        newFailedBills.push({
+          imageBase64: selectedImages[i],
+          index: i + 1,
+          error: "Extraction failed or rate limited",
+        });
       }
       // 5-second delay between requests to avoid AI gateway rate limiting
       if (i < selectedImages.length - 1) {
@@ -110,13 +121,56 @@ const Index = () => {
     if (extractedInvoices.length > 0) {
       setInvoices((prev) => [...prev, ...extractedInvoices]);
       toast.success(`Successfully extracted ${extractedInvoices.length} invoice${extractedInvoices.length > 1 ? "s" : ""}!`);
-    } else {
+    }
+
+    if (newFailedBills.length > 0) {
+      setFailedBills((prev) => [...prev, ...newFailedBills]);
+      toast.error(`${newFailedBills.length} bill${newFailedBills.length > 1 ? "s" : ""} failed to extract.`, {
+        action: {
+          label: "View Failed",
+          onClick: () => setShowFailedDialog(true),
+        },
+      });
+    } else if (extractedInvoices.length === 0) {
       toast.error("Failed to extract any invoice data.");
     }
 
     setSelectedImages([]);
     setIsExtracting(false);
     setExtractionProgress({ current: 0, total: 0 });
+  };
+
+  const handleRetryFailed = async (bills: FailedBill[]) => {
+    setIsRetrying(true);
+    const extractedInvoices: InvoiceData[] = [];
+    const stillFailed: FailedBill[] = [];
+
+    for (let i = 0; i < bills.length; i++) {
+      const invoice = await extractSingleInvoice(bills[i].imageBase64);
+      if (invoice) {
+        extractedInvoices.push(invoice);
+      } else {
+        stillFailed.push(bills[i]);
+      }
+      if (i < bills.length - 1) {
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    }
+
+    if (extractedInvoices.length > 0) {
+      setInvoices((prev) => [...prev, ...extractedInvoices]);
+      toast.success(`Retry: extracted ${extractedInvoices.length} invoice${extractedInvoices.length > 1 ? "s" : ""}!`);
+    }
+
+    setFailedBills(stillFailed);
+    setIsRetrying(false);
+
+    if (stillFailed.length === 0) {
+      setShowFailedDialog(false);
+      toast.success("All failed bills recovered!");
+    } else {
+      toast.error(`${stillFailed.length} bill${stillFailed.length > 1 ? "s" : ""} still failed.`);
+    }
   };
 
   const handleDeleteInvoice = (id: string) => {
@@ -161,7 +215,18 @@ const Index = () => {
 
       <div className="relative z-10 container max-w-6xl mx-auto px-4 py-12 md:py-16">
         {/* Top bar with sign out */}
-        <div className="flex justify-end mb-4">
+        <div className="flex justify-end items-center gap-2 mb-4">
+          {failedBills.length > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setShowFailedDialog(true)}
+              className="flex items-center gap-2"
+            >
+              <AlertTriangle className="w-4 h-4" />
+              {failedBills.length} Failed Bill{failedBills.length > 1 ? "s" : ""}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -300,6 +365,14 @@ const Index = () => {
           Powered by AI vision technology
         </p>
       </div>
+
+      <FailedBillsDialog
+        failedBills={failedBills}
+        open={showFailedDialog}
+        onOpenChange={setShowFailedDialog}
+        onRetry={handleRetryFailed}
+        isRetrying={isRetrying}
+      />
     </div>
   );
 };
