@@ -31,6 +31,32 @@ export const FailedBillsDialog = ({
   isRetrying,
 }: FailedBillsDialogProps) => {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+
+  const toggleSelect = (i: number) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selected.size === failedBills.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(failedBills.map((_, i) => i)));
+    }
+  };
+
+  const handleRetrySelected = () => {
+    const billsToRetry = failedBills.filter((_, i) => selected.has(i));
+    if (billsToRetry.length > 0) {
+      onRetry(billsToRetry);
+      setSelected(new Set());
+    }
+  };
 
   return (
     <>
@@ -42,16 +68,37 @@ export const FailedBillsDialog = ({
               Failed Extractions ({failedBills.length})
             </DialogTitle>
             <DialogDescription>
-              The following bills could not be extracted. You can preview them or retry extraction.
+              Select bills to retry, or retry all at once.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 mt-4">
+          <div className="flex items-center gap-2 mt-2">
+            <Button variant="outline" size="sm" onClick={toggleAll} disabled={isRetrying}>
+              {selected.size === failedBills.length ? "Deselect All" : "Select All"}
+            </Button>
+            {selected.size > 0 && (
+              <span className="text-sm text-muted-foreground">{selected.size} selected</span>
+            )}
+          </div>
+
+          <div className="space-y-3 mt-3">
             {failedBills.map((bill, i) => (
               <div
                 key={i}
-                className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/20"
+                onClick={() => !isRetrying && toggleSelect(i)}
+                className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                  selected.has(i)
+                    ? "border-primary bg-primary/5"
+                    : "border-border bg-muted/20 hover:bg-muted/40"
+                }`}
               >
+                <input
+                  type="checkbox"
+                  checked={selected.has(i)}
+                  onChange={() => toggleSelect(i)}
+                  disabled={isRetrying}
+                  className="w-4 h-4 rounded accent-primary shrink-0"
+                />
                 <img
                   src={bill.imageBase64}
                   alt={`Failed bill #${bill.index}`}
@@ -68,7 +115,7 @@ export const FailedBillsDialog = ({
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setPreviewImage(bill.imageBase64)}
+                  onClick={(e) => { e.stopPropagation(); setPreviewImage(bill.imageBase64); }}
                   title="Preview"
                 >
                   <Eye className="w-4 h-4" />
@@ -82,8 +129,17 @@ export const FailedBillsDialog = ({
               Close
             </Button>
             <Button
-              onClick={() => onRetry(failedBills)}
+              onClick={handleRetrySelected}
+              disabled={isRetrying || selected.size === 0}
+              className="flex items-center gap-2"
+            >
+              <RotateCcw className={`w-4 h-4 ${isRetrying ? "animate-spin" : ""}`} />
+              {isRetrying ? "Retrying..." : `Retry Selected (${selected.size})`}
+            </Button>
+            <Button
+              onClick={() => { onRetry(failedBills); setSelected(new Set()); }}
               disabled={isRetrying}
+              variant="secondary"
               className="flex items-center gap-2"
             >
               <RotateCcw className={`w-4 h-4 ${isRetrying ? "animate-spin" : ""}`} />
