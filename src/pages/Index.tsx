@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut } from "lucide-react";
+import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut, AlertTriangle } from "lucide-react";
 import { ImageUploader } from "@/components/ImageUploader";
 import { InvoiceTable } from "@/components/InvoiceTable";
+import { FailedBillsDialog, FailedBill } from "@/components/FailedBillsDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
