@@ -365,6 +365,14 @@ const Index = () => {
           Powered by AI vision technology
         </p>
       </div>
+
+      <FailedBillsDialog
+        failedBills={failedBills}
+        open={showFailedDialog}
+        onOpenChange={setShowFailedDialog}
+        onRetry={handleRetryFailed}
+        isRetrying={isRetrying}
+      />
     </div>
   );
 };
