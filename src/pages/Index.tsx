@@ -98,12 +98,19 @@ const Index = () => {
     setExtractionProgress({ current: 0, total: selectedImages.length });
     
     const extractedInvoices: InvoiceData[] = [];
+    const newFailedBills: FailedBill[] = [];
     
     for (let i = 0; i < selectedImages.length; i++) {
       setExtractionProgress({ current: i + 1, total: selectedImages.length });
       const invoice = await extractSingleInvoice(selectedImages[i]);
       if (invoice) {
         extractedInvoices.push(invoice);
+      } else {
+        newFailedBills.push({
+          imageBase64: selectedImages[i],
+          index: i + 1,
+          error: "Extraction failed or rate limited",
+        });
       }
       // 5-second delay between requests to avoid AI gateway rate limiting
       if (i < selectedImages.length - 1) {
@@ -114,13 +121,56 @@ const Index = () => {
     if (extractedInvoices.length > 0) {
       setInvoices((prev) => [...prev, ...extractedInvoices]);
       toast.success(`Successfully extracted ${extractedInvoices.length} invoice${extractedInvoices.length > 1 ? "s" : ""}!`);
-    } else {
+    }
+
+    if (newFailedBills.length > 0) {
+      setFailedBills((prev) => [...prev, ...newFailedBills]);
+      toast.error(`${newFailedBills.length} bill${newFailedBills.length > 1 ? "s" : ""} failed to extract.`, {
+        action: {
+          label: "View Failed",
+          onClick: () => setShowFailedDialog(true),
+        },
+      });
+    } else if (extractedInvoices.length === 0) {
       toast.error("Failed to extract any invoice data.");
     }
 
     setSelectedImages([]);
     setIsExtracting(false);
     setExtractionProgress({ current: 0, total: 0 });
+  };
+
+  const handleRetryFailed = async (bills: FailedBill[]) => {
+    setIsRetrying(true);
+    const extractedInvoices: InvoiceData[] = [];
+    const stillFailed: FailedBill[] = [];
+
+    for (let i = 0; i < bills.length; i++) {
+      const invoice = await extractSingleInvoice(bills[i].imageBase64);
+      if (invoice) {
+        extractedInvoices.push(invoice);
+      } else {
+        stillFailed.push(bills[i]);
+      }
+      if (i < bills.length - 1) {
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    }
+
+    if (extractedInvoices.length > 0) {
+      setInvoices((prev) => [...prev, ...extractedInvoices]);
+      toast.success(`Retry: extracted ${extractedInvoices.length} invoice${extractedInvoices.length > 1 ? "s" : ""}!`);
+    }
+
+    setFailedBills(stillFailed);
+    setIsRetrying(false);
+
+    if (stillFailed.length === 0) {
+      setShowFailedDialog(false);
+      toast.success("All failed bills recovered!");
+    } else {
+      toast.error(`${stillFailed.length} bill${stillFailed.length > 1 ? "s" : ""} still failed.`);
+    }
   };
 
   const handleDeleteInvoice = (id: string) => {
