@@ -125,12 +125,8 @@ const Index = () => {
 
     if (newFailedBills.length > 0) {
       setFailedBills((prev) => [...prev, ...newFailedBills]);
-      toast.error(`${newFailedBills.length} bill${newFailedBills.length > 1 ? "s" : ""} failed to extract.`, {
-        action: {
-          label: "View Failed",
-          onClick: () => setShowFailedDialog(true),
-        },
-      });
+      toast.error(`${newFailedBills.length} bill${newFailedBills.length > 1 ? "s" : ""} failed to extract.`);
+      setShowFailedDialog(true);
     } else if (extractedInvoices.length === 0) {
       toast.error("Failed to extract any invoice data.");
     }
