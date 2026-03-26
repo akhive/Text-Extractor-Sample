@@ -215,7 +215,18 @@ const Index = () => {
 
       <div className="relative z-10 container max-w-6xl mx-auto px-4 py-12 md:py-16">
         {/* Top bar with sign out */}
-        <div className="flex justify-end mb-4">
+        <div className="flex justify-end items-center gap-2 mb-4">
+          {failedBills.length > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setShowFailedDialog(true)}
+              className="flex items-center gap-2"
+            >
+              <AlertTriangle className="w-4 h-4" />
+              {failedBills.length} Failed Bill{failedBills.length > 1 ? "s" : ""}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
