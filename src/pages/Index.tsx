@@ -19,7 +19,6 @@ const Index = () => {
   const [failedBills, setFailedBills] = useState<FailedBill[]>([]);
   const [showFailedDialog, setShowFailedDialog] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  const [extractionProgress, setExtractionProgress] = useState({ current: 0, total: 0 });
 
   const handleSignOut = async () => {
     await signOut();
