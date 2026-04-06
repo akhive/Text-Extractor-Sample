@@ -124,6 +124,18 @@ const Auth = () => {
               />
             </div>
 
+            {isLogin && (
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => setShowForgot(true)}
+                  className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
+
             <Button
               type="submit"
               className="w-full glow-effect"
@@ -153,6 +165,33 @@ const Auth = () => {
                 : "Already have an account? Sign in"}
             </button>
           </div>
+
+          {/* Forgot Password Modal */}
+          {showForgot && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowForgot(false)}>
+              <div className="bg-background border rounded-xl p-6 w-full max-w-sm mx-4" onClick={(e) => e.stopPropagation()}>
+                <h2 className="text-lg font-semibold mb-2">Reset Password</h2>
+                <p className="text-sm text-muted-foreground mb-4">Enter your email to receive a reset link.</p>
+                <form onSubmit={handleForgotPassword} className="space-y-4">
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    required
+                  />
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForgot(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" className="flex-1" disabled={forgotLoading}>
+                      {forgotLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Link"}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
