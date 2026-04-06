@@ -84,31 +84,24 @@
 
 @layer components {
   .glass-card {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50 shadow-2xl;
-    box-shadow: 
-      0 0 0 1px hsl(var(--border) / 0.3),
-      0 4px 24px -4px hsl(var(--background) / 0.8),
-      inset 0 1px 0 0 hsl(var(--foreground) / 0.05);
+    @apply bg-card border border-border shadow-sm;
+    box-shadow: 0 1px 3px 0 hsl(var(--foreground) / 0.04), 0 1px 2px -1px hsl(var(--foreground) / 0.04);
   }
 
   .glow-effect {
-    box-shadow: 0 0 40px -8px hsl(var(--glow) / 0.4);
+    box-shadow: 0 4px 14px -4px hsl(var(--primary) / 0.15);
   }
 
   .upload-zone {
-    @apply relative overflow-hidden transition-all duration-300 ease-out;
-    background: 
-      linear-gradient(135deg, hsl(var(--surface)) 0%, hsl(var(--card)) 100%);
+    @apply relative overflow-hidden transition-all duration-300 ease-out bg-card border-2 border-dashed border-border;
   }
 
   .upload-zone:hover {
-    @apply border-primary/50;
-    box-shadow: 0 0 30px -10px hsl(var(--primary) / 0.3);
+    @apply border-primary/50 bg-accent/30;
   }
 
   .upload-zone.dragover {
-    @apply border-primary bg-primary/5;
-    box-shadow: 0 0 50px -10px hsl(var(--primary) / 0.5);
+    @apply border-primary bg-accent/50;
   }
 
   .text-gradient {
