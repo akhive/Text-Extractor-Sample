@@ -1,17 +1,15 @@
 import { useState } from "react";
-import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, LogOut, AlertTriangle } from "lucide-react";
+import { Loader2, Sparkles, ScanText, FileSpreadsheet, Plus, AlertTriangle } from "lucide-react";
 import { ImageUploader } from "@/components/ImageUploader";
 import { InvoiceTable } from "@/components/InvoiceTable";
 import { FailedBillsDialog, FailedBill } from "@/components/FailedBillsDialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { InvoiceData } from "@/types/invoice";
 import { exportToExcel } from "@/utils/exportToExcel";
 import { Button } from "@/components/ui/button";
 
 const Index = () => {
-  const { signOut, user } = useAuth();
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -19,11 +17,6 @@ const Index = () => {
   const [failedBills, setFailedBills] = useState<FailedBill[]>([]);
   const [showFailedDialog, setShowFailedDialog] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-
-  const handleSignOut = async () => {
-    await signOut();
-    toast.success("Signed out successfully");
-  };
 
   const handleImagesSelect = (newImages: string[]) => {
     setSelectedImages((prev) => [...prev, ...newImages]);
@@ -223,15 +216,6 @@ const Index = () => {
               {failedBills.length} Failed Bill{failedBills.length > 1 ? "s" : ""}
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleSignOut}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
-          </Button>
         </div>
 
         {/* Header */}
