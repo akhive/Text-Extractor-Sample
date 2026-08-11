@@ -93,6 +93,18 @@ export default {
           from: { transform: "rotate(0deg)" },
           to: { transform: "rotate(360deg)" },
         },
+        shimmer: {
+          "100%": { transform: "translateX(200%)" },
+        },
+        "scan-line": {
+          "0%": { top: "0%", opacity: "0" },
+          "10%, 90%": { opacity: "1" },
+          "100%": { top: "100%", opacity: "0" },
+        },
+        "bounce-dot": {
+          "0%, 80%, 100%": { transform: "translateY(0)", opacity: "0.4" },
+          "40%": { transform: "translateY(-6px)", opacity: "1" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -100,6 +112,9 @@ export default {
         "pulse-glow": "pulse-glow 2s ease-in-out infinite",
         "fade-in": "fade-in 0.4s ease-out",
         "spin-slow": "spin-slow 3s linear infinite",
+        shimmer: "shimmer 1.6s ease-in-out infinite",
+        "scan-line": "scan-line 1.8s ease-in-out infinite",
+        "bounce-dot": "bounce-dot 1.2s ease-in-out infinite",
       },
     },
   },
