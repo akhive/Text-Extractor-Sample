@@ -252,6 +252,7 @@ const Index = () => {
             />
 
             {selectedImages.length > 0 && (
+              <>
               <button
                 onClick={handleExtract}
                 disabled={isExtracting}
@@ -269,6 +270,52 @@ const Index = () => {
                   </>
                 )}
               </button>
+              </>
+            )}
+
+            {isExtracting && (
+              <div className="glass-card rounded-xl p-5 space-y-4 animate-fade-in">
+                <div className="relative h-24 rounded-lg overflow-hidden bg-secondary/60 border border-border">
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <ScanText className="w-8 h-8 text-primary/60" />
+                  </div>
+                  {/* scanning line */}
+                  <div className="absolute left-0 right-0 h-px bg-accent shadow-[0_0_12px_2px_hsl(var(--accent))] animate-scan-line" />
+                  {/* shimmer sweep */}
+                  <div className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-primary/15 to-transparent animate-shimmer" />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-foreground flex items-center gap-1">
+                      Reading invoice {extractionProgress.current} of {extractionProgress.total}
+                      <span className="inline-flex gap-0.5 ml-1">
+                        {[0, 1, 2].map((i) => (
+                          <span
+                            key={i}
+                            className="w-1 h-1 rounded-full bg-primary animate-bounce-dot"
+                            style={{ animationDelay: `${i * 0.15}s` }}
+                          />
+                        ))}
+                      </span>
+                    </span>
+                    <span className="text-muted-foreground mono-text">
+                      {Math.round((extractionProgress.current / Math.max(extractionProgress.total, 1)) * 100)}%
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-500 ease-out"
+                      style={{
+                        width: `${(extractionProgress.current / Math.max(extractionProgress.total, 1)) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Pausing briefly between bills to stay within AI limits.
+                  </p>
+                </div>
+              </div>
             )}
           </div>
 
